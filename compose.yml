@@ -1,0 +1,14 @@
+# Opcional: sirve el editor en http://localhost:8080 con nginx (solo lectura, sin privilegios extra).
+# Optional: serves the editor at http://localhost:8080 with nginx (read-only).
+services:
+  lighting-diagram:
+    image: nginx:1.29-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    restart: unless-stopped

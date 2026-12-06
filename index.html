@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Esquemas de luz · lighting-diagram</title>
+<meta name="description" content="Editor libre de esquemas de iluminación para fotografía. Funciona en el navegador, sin instalar nada.">
+<link rel="icon" href="docs/icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<!-- Tus objetos, lentes y geles. Se carga ANTES del editor. Ver docs/objetos-custom.md -->
+<script src="objetos-custom.js"></script>
+<script src="js/editor.js" defer></script>
+</head>
+<body>
+<header class="cabecera">
+  <p class="marca">lighting<em>-diagram</em><small>Esquemas de luz</small></p>
+</header>
+
+<main class="esq" id="esq">
+  <div class="esq-barra">
+    <input id="title" class="esq-titulo" type="text" maxlength="60" aria-label="Título del esquema" placeholder="Título del esquema" autocomplete="off">
+    <div class="botones esq-acciones">
+      <button class="boton primario" id="b-guardar" type="button" title="Ctrl+S">Guardar</button>
+      <button class="boton" id="b-png" type="button">Exportar PNG</button>
+      <button class="boton" id="b-archivo" type="button">Guardar archivo</button>
+      <label class="boton">Abrir archivo<input id="file" type="file" accept=".json,application/json"></label>
+      <button class="boton" id="b-undo" type="button" title="Ctrl+Z">Deshacer</button>
+      <button class="boton" id="b-new" type="button">Nuevo</button>
+      <button class="boton" id="b-ejemplo" type="button">Ejemplo</button>
+    </div>
+    <p class="esq-estado" id="estado" aria-live="polite"></p>
+  </div>
+
+  <div class="aviso" id="avisos-custom" role="alert" hidden>
+    <strong>Revisa objetos-custom.js</strong> — esto se ignoró:
+    <ul></ul>
+  </div>
+
+  <div class="esq-trabajo">
+    <section>
+      <div class="esq-papel"><svg id="svg" viewBox="0 0 1200 800" role="img" aria-label="Lienzo del esquema de iluminación"></svg></div>
+      <div class="esq-pie">
+        <label class="casilla"><input type="checkbox" id="grid"> Cuadrícula</label>
+        <span>Arrastra para mover. Teclado: flechas mueven (Mayús = más), Supr borra, Ctrl+Z deshace, Ctrl+S guarda.</span>
+      </div>
+    </section>
+
+    <aside class="esq-lado">
+      <section class="tarjeta">
+        <h2>Agregar</h2>
+        <div id="palette" class="esq-paleta"></div>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Elemento</h2>
+        <p class="sub" id="empty">Toca un elemento del lienzo para editarlo.</p>
+        <div class="esq-campos" id="fields" hidden>
+          <label><span id="l-label">Nombre</span><input type="text" id="f-label" maxlength="40" autocomplete="off"></label>
+          <label id="w-detail">Detalle<input type="text" id="f-detail" maxlength="48" placeholder="1/8 · 45° · 1.5 m" autocomplete="off"></label>
+          <div id="w-rot" class="esq-campos">
+            <label>Girar <output id="o-rot"></output><input type="range" id="f-rot" min="-180" max="180" step="1"></label>
+            <div class="esq-dos"><button class="boton" id="rot-m" type="button">−15°</button><button class="boton" id="rot-p" type="button">+15°</button></div>
+          </div>
+          <label id="w-scale">Tamaño <output id="o-scale"></output><input type="range" id="f-scale" min="0.5" max="3" step="0.05"></label>
+          <label id="w-mod-flash" hidden>Modificador<select id="f-mod">
+            <option value="none">Sin modificador (flash directo)</option>
+            <option value="softbox">Softbox 60 cm</option>
+            <option value="card">Tarjeta de rebote</option>
+          </select></label>
+          <div id="w-lente" class="esq-campos" hidden>
+            <label>Lente<select id="f-lens"></select></label>
+            <label id="w-focal">Distancia focal <output id="o-focal"></output><input type="range" id="f-focal" min="28" max="200" step="1"></label>
+            <p class="ayuda" id="o-vision"></p>
+          </div>
+          <div id="w-color" class="esq-campos" hidden>
+            <label><span id="l-color">Color de la luz</span><input type="color" id="f-color"></label>
+            <div class="esq-colores" id="colores" role="group" aria-label="Colores rápidos"></div>
+          </div>
+          <p class="ayuda" id="ayuda-mod" hidden></p>
+          <div id="w-beam" class="esq-campos">
+            <label class="casilla"><input type="checkbox" id="f-beam"> Mostrar haz de luz</label>
+            <label id="w-len">Alcance del haz <output id="o-len"></output><input type="range" id="f-len" min="80" max="600" step="10"></label>
+          </div>
+          <div class="esq-dos"><button class="boton" id="b-dup" type="button">Duplicar</button><button class="boton peligro" id="b-del" type="button">Eliminar</button></div>
+        </div>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Mis esquemas</h2>
+        <p class="sub" id="biblio-vacia">Todavía no guardas ninguno. Se guardan en este navegador: haz respaldo con «Guardar archivo».</p>
+        <ul class="biblio" id="biblio"></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="pie">
+  <p><a href="https://github.com/jplabdev/lighting-diagram">lighting-diagram</a> · software libre (GPL-3.0) · hecho por <a href="https://byjpfloress.com">by.jpfloress</a></p>
+</footer>
+<div id="toast" class="esq-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
