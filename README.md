@@ -4,6 +4,8 @@
 
 **Free lighting diagram editor for photographers.** Build your setup from above with lights, modifiers, reflectors, diffusers, camera and lens, then export an image for your client or crew. → [English below](#english)
 
+**▶ Úsalo en línea · Try it online: <https://jplabdev.github.io/lighting-diagram/>**
+
 ![Editor en modo claro](docs/captura-claro.png)
 
 ---
@@ -40,6 +42,8 @@
 ![Modo oscuro](docs/captura-oscuro.png)
 
 ### Cómo instalarlo
+
+**Sin instalar nada:** ábrelo en <https://jplabdev.github.io/lighting-diagram/> desde la computadora, el celular o la tablet. Tus esquemas se guardan en tu propio navegador; no se suben a ningún servidor. Si prefieres tenerlo en tu equipo:
 
 **Opción 1. Descargar y abrir (la más fácil)**
 1. En GitHub, pulsa **Code → Download ZIP** y descomprímelo.
@@ -151,6 +155,8 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 > The user interface is in Spanish for now. Translations are welcome.
 
 ### Install
+
+**Nothing to install:** open <https://jplabdev.github.io/lighting-diagram/> on your computer, phone or tablet. Your diagrams are saved in your own browser and are never uploaded. If you prefer a local copy:
 
 **Option 1. Download and open (easiest)**
 1. On GitHub, click **Code → Download ZIP** and unzip it.
