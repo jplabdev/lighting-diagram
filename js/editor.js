@@ -41,17 +41,17 @@ const T = {
   // Ulanzi VL119: «360°» es el círculo de color RGB; la luz sale hacia el frente en unos 190° (abanico).
   tube: { name: 'Tubo RGB', label: 'Ulanzi VL119', s: 1.3, hit: [46, 9], beam: { ang: 190, front: 0, len: 220, rgb: true, color: COLOR_TUBO_DEF },
     shape: c => `<rect x="-44" y="-6" width="88" height="12" rx="5" fill="#1b1d22"/><rect x="-26" y="-3.2" width="66" height="6.4" rx="3" fill="${c}"/><rect x="-41" y="-2" width="9" height="4" rx="1" fill="#8b93a1"/>` },
-  reflector: { name: 'Reflector', label: 'Reflector', s: 1.4, hit: [42, 20], beam: null, panel: 'reflector', half: 40,
+  reflector: { name: 'Reflector', label: 'Reflector', s: 1.4, hit: [42, 12], beam: null, panel: 'reflector', half: 40,
     help: 'Rebota la luz que le llega: gíralo para dirigir el rebote. Detrás de él no pasa la luz directa.',
     shape: `<ellipse rx="40" ry="7" fill="#fff" ${S}/><line x1="-34" y1="0" x2="34" y2="0" stroke="#9aa1ad" stroke-width="2" stroke-dasharray="5 4"/>` },
-  diffuser: { name: 'Difusor', label: 'Difusor', s: 1.4, hit: [42, 14], beam: null, panel: 'diffuser', half: 40,
+  diffuser: { name: 'Difusor', label: 'Difusor', s: 1.4, hit: [42, 10], beam: null, panel: 'diffuser', half: 40,
     help: 'La luz que lo atraviesa sale más abierta y suave, y con menos intensidad.',
     shape: `<rect x="-40" y="-5" width="80" height="10" rx="2" fill="#f7f8fb" ${S}/><line x1="-34" y1="0" x2="34" y2="0" stroke="#c3c8d1" stroke-width="5" stroke-linecap="round"/><line x1="-34" y1="0" x2="34" y2="0" stroke="#fff" stroke-width="2" stroke-dasharray="2 4"/>` },
-  window: { name: 'Ventana', label: 'Ventana', s: 1.2, hit: [72, 22], beam: { ang: 80, front: 6, g: 'gSky', len: 300 },
+  window: { name: 'Ventana', label: 'Ventana', s: 1.2, hit: [72, 11], beam: { ang: 80, front: 6, g: 'gSky', len: 300 },
     shape: `<rect x="-70" y="-6" width="140" height="12" fill="#cfe6f7" ${S}/><line x1="-23" y1="-6" x2="-23" y2="6" ${S}/><line x1="23" y1="-6" x2="23" y2="6" ${S}/>` },
   subject: { name: 'Modelo', label: 'Modelo', s: 1.4, hit: [30, 24], beam: null,
     shape: `<ellipse cx="0" cy="4" rx="26" ry="11" fill="#e9d6c0" ${S}/><circle cx="0" cy="-3" r="12" fill="#f3e4d2" ${S}/><path d="M-3.5 -14 L0 -21 L3.5 -14 Z" fill="#1b1d22"/>` },
-  bg: { name: 'Fondo', label: 'Fondo', s: 1.2, hit: [132, 20], beam: null,
+  bg: { name: 'Fondo', label: 'Fondo', s: 1.2, hit: [132, 10], beam: null,
     shape: `<rect x="-130" y="-5" width="260" height="10" fill="#c7ccd4" ${S}/>` },
   table: { name: 'Mueble', label: 'Silla / mesa', s: 1.3, hit: [38, 28], beam: null,
     shape: `<rect x="-36" y="-26" width="72" height="52" rx="4" fill="none" stroke="#7b8391" stroke-width="2" stroke-dasharray="7 5"/>` },
@@ -251,11 +251,15 @@ function golpe(k, m) {
   const e = uni(res(E2, E1)), n0 = [-e[1], e[0]], nLuz = pp(n0, res(k.A, E1)) > 0 ? n0 : por(n0, -1);
   let r1, r2, op;
   if (esRefl) {
-    // Rebote: imagen especular de la luz detrás del reflector; un reflector de tela abre un poco el rebote.
-    const V = res(k.A, por(nLuz, 2 * pp(res(k.A, E1), nLuz)));
-    r1 = uni(res(P1, V)); r2 = uni(res(P2, V));
-    const g = angEntre(girar(r1, -7), r2) > angEntre(r1, r2) ? -7 : 7;
-    r1 = girar(r1, g); r2 = girar(r2, -g); op = .36;
+    // Reflector de tela (blanco/5 en 1): no es un espejo. La luz sale sobre todo hacia donde apunta su cara,
+    // con algo de brillo en la dirección de espejo, en un abanico suave de ±45° desde el tramo iluminado.
+    const din = uni(res(M, k.A));                                   // dirección con la que llega la luz
+    const espejo = res(din, por(nLuz, 2 * pp(din, nLuz)));          // rebote de espejo
+    const c = uni(sum(por(espejo, .4), por(nLuz, .6)));             // dirección principal del rebote
+    const lado = uni(res(P1, P2)), ab = rad(45);
+    r1 = uni(sum(por(c, Math.cos(ab)), por(lado, Math.sin(ab)))); r2 = uni(sum(por(c, Math.cos(ab)), por(lado, -Math.sin(ab))));
+    // Intensidad según el ángulo de llegada (coseno): de frente rebota fuerte; rasante, débil.
+    op = .1 + .32 * Math.max(0, -pp(din, nLuz));
   } else {
     // Difusor: sale del otro lado mucho más abierta (fuente grande y suave) y con menos intensidad.
     const f = por(nLuz, -1), lado = uni(res(P1, P2)), a = rad(58);
