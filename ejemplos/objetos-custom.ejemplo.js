@@ -23,7 +23,7 @@ window.LightingDiagram = {
     },
     // Panel LED: luz continua de cono abierto, color fijo. / LED panel: wide continuous light, fixed color.
     {
-      id: 'panel-led', kind: 'light', name: 'Panel LED', label: 'Panel LED 5600K',
+      id: 'panel-led', kind: 'light', name: 'Panel 5600K', label: 'Panel LED 5600K',
       scale: 1.3, box: [34, 10],
       beam: { angle: 90, front: 6, reach: 240, color: '#f2c94c' },
       shape: `<rect x="-32" y="-6" width="64" height="12" rx="2" fill="#1b1d22"/><rect x="-28" y="-6" width="56" height="4" fill="{{color}}"/>`,

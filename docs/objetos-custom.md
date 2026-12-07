@@ -95,14 +95,19 @@ lenses: [
 | `min`, `max` | Rango focal en mm. Si son iguales, es un lente fijo y se oculta el control de focal. |
 | `short` | Texto en la etiqueta del lienzo. |
 | `default` | Focal inicial. |
+| `mount` | Opcional: `sony-e`, `canon-rf`, `nikon-z`, `fuji-x` o `l-mount`. Con montura, el lente solo aparece en las cámaras de esa montura; sin ella, en todas. |
 
-El ángulo de visión se calcula con el **ancho del sensor** de `camera.sensorWidth`.
+Tus lentes salen en la lista bajo «Mis lentes». El ángulo de visión se calcula con el **ancho del sensor** de la cámara elegida.
 
 ## 5. Cámara (`camera`)
+
+El catálogo ([js/equipo.js](../js/equipo.js)) ya trae 26 cámaras. Si la tuya no está, defínela aquí: aparece como **«Mi equipo»** en el selector «Modelo», es la cámara de serie al agregar una y **acepta cualquier lente**.
 
 ```js
 camera: { label: 'Canon R6', sensorWidth: 36, crop: 1, defaultLens: 'sony-50-18' }
 ```
+
+`crop` es opcional: si no lo pones, se calcula como 36 / `sensorWidth`.
 
 | Sensor | `sensorWidth` | `crop` |
 |---|---|---|

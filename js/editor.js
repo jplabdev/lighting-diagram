@@ -7,7 +7,8 @@
  * Se distribuye SIN NINGUNA GARANTÍA. Consulta el archivo LICENSE.
  *
  * Script clásico (sin módulos ni dependencias) para que funcione abriendo index.html con doble clic.
- * Modelo de datos: { title, grid, items:[{id,type,x,y,rot,s,label,detail,beam,len, lens?,focal?,mod?,color?}] }
+ * Modelo de datos: { title, grid, items:[{id,type,x,y,rot,s,label,detail,beam,len, model?,lens?,focal?,mod?,color?}] }
+ * El catálogo de cámaras, lentes y luces está en js/equipo.js.
  */
 (() => {
 'use strict';
@@ -32,6 +33,15 @@ const T = {
     shape: `<rect x="-20" y="-12" width="40" height="30" rx="6" fill="#fff" ${S}/><rect x="-10" y="-26" width="20" height="14" rx="3" fill="#1b1d22"/><circle cx="0" cy="-19" r="4" fill="#8b93a1"/>` },
   flash: { name: 'Flash', label: 'Godox TT600', s: 1.4, hit: [18, 26], beam: { ang: 40, front: 20, g: 'gAmber', len: 260 }, gels: true,
     shape: `<rect x="-8" y="-4" width="16" height="26" rx="3" fill="#fff" ${S}/><path d="M-11 -4 L-13 -20 L13 -20 L11 -4 Z" fill="#f2a900" ${S}/>` },
+  // Estrobo / monoluz (Godox AD, Profoto B/D/Pro): cuerpo y reflector estándar.
+  strobe: { name: 'Estrobo', label: 'Godox AD200Pro II', s: 1.4, hit: [20, 30], beam: { ang: 55, front: 28, g: 'gAmber', len: 300 }, gels: true,
+    shape: `<rect x="-14" y="-4" width="28" height="30" rx="4" fill="#fff" ${S}/><path d="M-12 -4 L-18 -26 L18 -26 L12 -4 Z" fill="#fff" ${S}/><line x1="-17" y1="-26" x2="17" y2="-26" stroke="#f2a900" stroke-width="5" stroke-linecap="round"/>` },
+  // Luz LED COB (Amaran, Aputure LS, Nanlite Forza/FS, Godox ML/SL): cuerpo con disipador y reflector.
+  cob: { name: 'Luz LED (COB)', label: 'Amaran 100d', s: 1.4, hit: [22, 30], beam: { ang: 55, front: 28, g: 'gAmber', len: 320 }, gels: true,
+    shape: `<rect x="-16" y="-2" width="32" height="30" rx="3" fill="#1b1d22"/><line x1="-9" y1="5" x2="-9" y2="22" stroke="#8b93a1" stroke-width="2"/><line x1="0" y1="5" x2="0" y2="22" stroke="#8b93a1" stroke-width="2"/><line x1="9" y1="5" x2="9" y2="22" stroke="#8b93a1" stroke-width="2"/><path d="M-11 -2 L-20 -26 L20 -26 L11 -2 Z" fill="#fff" ${S}/><line x1="-19" y1="-26" x2="19" y2="-26" stroke="#f2a900" stroke-width="5" stroke-linecap="round"/>` },
+  // Panel LED (Aputure MC, Nanlite PavoSlim/Lumipad/Compac): luz plana y abierta.
+  panel: { name: 'Panel LED', label: 'Aputure MC', s: 1.4, hit: [34, 10], beam: { ang: 110, front: 8, g: 'gAmber', len: 200 }, gels: true,
+    shape: `<rect x="-32" y="-5" width="64" height="13" rx="3" fill="#1b1d22"/><rect x="-28" y="-8" width="56" height="5" rx="2" fill="#f2a900"/>` },
   softbox: { name: 'Softbox', label: 'Softbox 60 cm', s: 1.4, hit: [50, 28], beam: { ang: 65, front: 18, g: 'gAmber', len: 300 },
     shape: `<path d="M-10 20 L10 20 L46 -18 L-46 -18 Z" fill="#fff" ${S}/><line x1="-46" y1="-18" x2="46" y2="-18" stroke="#f2a900" stroke-width="6" stroke-linecap="round"/><rect x="-6" y="20" width="12" height="8" rx="2" fill="#1b1d22"/>` },
   umbrella: { name: 'Sombrilla', label: 'Sombrilla', s: 1.3, hit: [52, 36], beam: { ang: 85, front: 16, g: 'gAmber', len: 280 },
@@ -58,17 +68,23 @@ const T = {
   note: { name: 'Nota', label: 'Nota', s: 1, hit: [45, 17], beam: null, shape: '' }
 };
 T.tube.help = 'Ilumina hacia el frente en unos 190° (el «360°» del tubo es el círculo de color RGB). El alcance es el radio del abanico.';
-const ORDER = ['camera', 'flash', 'softbox', 'umbrella', 'dish', 'tube', 'reflector', 'diffuser', 'window', 'subject', 'bg', 'table', 'note'];
+const ORDER = ['camera', 'flash', 'strobe', 'cob', 'panel', 'softbox', 'umbrella', 'dish', 'tube', 'reflector', 'diffuser', 'window', 'subject', 'bg', 'table', 'note'];
 const INTEGRADOS = new Set(ORDER);
 
-/* Lentes (el cono de la cámara es el ángulo de visión horizontal real) */
-const LENTES = {
-  'tamron-28-200': { name: 'Tamron 28-200mm f/2.8-5.6', short: 'Tamron 28-200', min: 28, max: 200, def: 85 },
-  'sony-16-50': { name: 'Sony 16-50mm f/3.5-5.6 (kit)', short: 'Kit 16-50', min: 16, max: 50, def: 35 },
-  'ttartisan-35': { name: 'TTArtisan 35mm f/1.4', short: 'TTArtisan 35mm f/1.4', min: 35, max: 35, def: 35 }
+/* Catálogo de equipo (js/equipo.js): cámaras, lentes y luces por marca. Si falta el archivo, queda el equipo mínimo de abajo.
+   montura null = universal (cámara o lente personalizados: combinan con todo). */
+const EQ_MIN = {
+  camaras: [{ id: 'sony-a6100', marca: 'Sony', nombre: 'Sony A6100', montura: 'sony-e', sensor: 23.5, lente: 'tamron-28-200' }],
+  lentes: [{ id: 'tamron-28-200', marca: 'Tamron', nombre: 'Tamron 28-200mm f/2.8-5.6', corto: 'Tamron 28-200', montura: 'sony-e', min: 28, max: 200, def: 85 }],
+  luces: [{ id: 'godox-tt600', marca: 'Godox', nombre: 'Godox TT600', tipo: 'flash' }, { id: 'godox-ad200pro-ii', marca: 'Godox', nombre: 'Godox AD200Pro II', tipo: 'strobe' },
+    { id: 'amaran-100d', marca: 'Aputure', nombre: 'Amaran 100d', tipo: 'cob' }, { id: 'ulanzi-vl119', marca: 'Ulanzi', nombre: 'Ulanzi VL119', tipo: 'tube' },
+    { id: 'aputure-mc', marca: 'Aputure', nombre: 'Aputure MC', tipo: 'panel' }],
+  porTipo: { flash: 'godox-tt600', strobe: 'godox-ad200pro-ii', cob: 'amaran-100d', tube: 'ulanzi-vl119', panel: 'aputure-mc' }, camaraDef: 'sony-a6100'
 };
-let LENTE_DEF = 'tamron-28-200';
-let SENSOR_ANCHO = 23.5, CROP = 1.5; // APS-C de Sony. Se cambia en objetos-custom.js (camera.sensorWidth / camera.crop).
+const TIPOS_LUZ = ['flash', 'strobe', 'cob', 'tube', 'panel'];
+const NOMBRE_TIPO = { flash: 'flash', strobe: 'estrobo', cob: 'LED COB', tube: 'tubo', panel: 'panel' };
+const CAM = {}, LEN = {}, LUZ = {}, POR_TIPO = {};
+let CAM_DEF = '';
 
 /* Colores de luces de 360° y geles del flash: [nombre en la lista, color, nombre corto para la etiqueta] */
 const COLORES_TUBO = [['Cálido 2500K', '#f29a1f'], ['Neutro 5600K', '#f2c94c'], ['Frío 9000K', '#8fc4f0'], ['Rojo', '#ff3b30'],
@@ -77,14 +93,31 @@ const GELES = [['Sin gel', '', ''], ['CTO (cálido)', '#f29a1f', 'CTO'], ['½ CT
   ['½ CTB', '#a9c9f2', '½ CTB'], ['Rojo', '#ff3b30', 'rojo'], ['Naranja', '#ff8a00', 'naranja'], ['Amarillo', '#f5d000', 'amarillo'],
   ['Verde', '#2fd36b', 'verde'], ['Azul', '#3a5bff', 'azul'], ['Morado', '#b44cf0', 'morado'], ['Rosa', '#ff4fd8', 'rosa']];
 
-/* Modificadores del flash */
-const MODS_FLASH = {
-  softbox: { name: 'Softbox 60 cm', linea: 'Softbox 60 cm', beam: { ang: 65, front: 38, g: 'gAmber', len: 300 }, hit: [50, 42] },
-  card: { name: 'Tarjeta de rebote', linea: 'tarjeta de rebote', beam: { ang: 100, front: 24, g: 'gAmber', len: 140, op: .3 }, hit: [18, 28] }
+/* Modificadores: flash, estrobo y COB con el softbox montado (el cono toma la forma del softbox).
+   Tarjeta de rebote (solo flash): la cabeza apunta al techo y al frente sale un relleno suave. */
+const MOD_SOFTBOX = { name: 'Softbox 60 cm', linea: 'Softbox 60 cm', beam: { ang: 65, front: 38, g: 'gAmber', len: 300 }, hit: [50, 42] };
+const MODS = {
+  flash: { softbox: MOD_SOFTBOX, card: { name: 'Tarjeta de rebote', linea: 'tarjeta de rebote', beam: { ang: 100, front: 24, g: 'gAmber', len: 140, op: .3 }, hit: [18, 28] } },
+  strobe: { softbox: MOD_SOFTBOX }, cob: { softbox: MOD_SOFTBOX }
 };
 
-/* ---------- Objetos personalizados (objetos-custom.js) ---------- */
 const avisos = [];
+const MONTURAS = new Set();
+(function cargarEquipo() {
+  let eq = window.LightingDiagramEquipo;
+  const ok = eq && typeof eq === 'object' && Array.isArray(eq.camaras) && Array.isArray(eq.lentes) && Array.isArray(eq.luces);
+  if (!ok) { avisos.push('js/equipo.js no se cargó (falta o tiene un error): solo está el equipo básico'); eq = EQ_MIN; }
+  const idOk = x => x && typeof x.id === 'string' && typeof x.nombre === 'string' && typeof x.marca === 'string';
+  eq.lentes.forEach(l => { if (idOk(l) && numOk(l.min, 4, 2000) && numOk(l.max, l.min, 2000) && numOk(l.def, l.min, l.max)) { LEN[l.id] = Object.assign({ corto: l.nombre }, l); if (l.montura) MONTURAS.add(l.montura); } });
+  eq.camaras.forEach(c => { if (idOk(c) && numOk(c.sensor, 4, 60) && LEN[c.lente]) { CAM[c.id] = c; if (c.montura) MONTURAS.add(c.montura); } });
+  eq.luces.forEach(l => { if (idOk(l) && TIPOS_LUZ.includes(l.tipo)) LUZ[l.id] = l; });
+  TIPOS_LUZ.forEach(t => { const d = eq.porTipo && eq.porTipo[t]; POR_TIPO[t] = LUZ[d] && LUZ[d].tipo === t ? d : EQ_MIN.porTipo[t]; if (!LUZ[POR_TIPO[t]]) LUZ[POR_TIPO[t]] = EQ_MIN.luces.find(l => l.tipo === t); });
+  if (!Object.keys(CAM).length) { EQ_MIN.lentes.forEach(l => { LEN[l.id] = l; }); EQ_MIN.camaras.forEach(c => { CAM[c.id] = c; }); }
+  CAM_DEF = CAM[eq.camaraDef] ? eq.camaraDef : Object.keys(CAM)[0];
+  TIPOS_LUZ.forEach(t => { T[t].label = LUZ[POR_TIPO[t]].nombre; });
+})();
+
+/* ---------- Objetos personalizados (objetos-custom.js) ---------- */
 (function cargarCustom() {
   const cfg = window.LightingDiagram || {};
   const KINDS = ['light', 'light360', 'reflector', 'diffuser', 'object'];
@@ -117,13 +150,15 @@ const avisos = [];
     T[o.id] = t;
     ORDER.splice(ORDER.indexOf('note'), 0, o.id);
   });
+  // Lentes extra: sin `mount` sirven en cualquier cámara; con `mount` (sony-e, canon-rf, nikon-z, fuji-x, l-mount…) solo en esa montura.
   (Array.isArray(cfg.lenses) ? cfg.lenses : []).forEach((l, i) => {
     const quien = l && typeof l.id === 'string' ? `lente ${l.id}` : `lente #${i + 1}`;
     if (!l || typeof l.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(l.id)) return avisos.push(`${quien}: id inválido`);
-    if (LENTES[l.id]) return avisos.push(`${quien}: ese id ya existe`);
+    if (LEN[l.id]) return avisos.push(`${quien}: ese id ya existe`);
     if (typeof l.name !== 'string' || !numOk(l.min, 4, 2000) || !numOk(l.max, l.min, 2000)) return avisos.push(`${quien}: faltan name, min o max (mm)`);
+    if (l.mount != null && !(typeof l.mount === 'string' && MONTURAS.has(l.mount))) return avisos.push(`${quien}: mount debe ser una de: ${[...MONTURAS].join(', ')}`);
     const def = numOk(l.default, l.min, l.max) ? l.default : l.min;
-    LENTES[l.id] = { name: l.name.slice(0, 50), short: String(l.short || l.name).slice(0, 30), min: l.min, max: l.max, def };
+    LEN[l.id] = { id: l.id, marca: 'Mis lentes', nombre: l.name.slice(0, 50), corto: String(l.short || l.name).slice(0, 30), montura: l.mount || null, min: l.min, max: l.max, def };
   });
   (Array.isArray(cfg.gels) ? cfg.gels : []).forEach((g, i) => {
     if (!g || typeof g.name !== 'string' || !esHex(g.color)) return avisos.push(`gel #${i + 1}: necesita name y color (#rrggbb)`);
@@ -133,18 +168,24 @@ const avisos = [];
     if (!g || typeof g.name !== 'string' || !esHex(g.color)) return avisos.push(`color #${i + 1}: necesita name y color (#rrggbb)`);
     COLORES_TUBO.push([g.name.slice(0, 24), g.color.toLowerCase()]);
   });
+  // «Mi cámara»: si defines camera en objetos-custom.js, se agrega al catálogo (acepta cualquier lente) y es la de serie.
   const cam = cfg.camera && typeof cfg.camera === 'object' ? cfg.camera : {};
-  if (cam.sensorWidth != null) { if (numOk(cam.sensorWidth, 4, 60)) SENSOR_ANCHO = cam.sensorWidth; else avisos.push('camera.sensorWidth debe estar entre 4 y 60 mm'); }
-  if (cam.crop != null) { if (numOk(cam.crop, .5, 8)) CROP = cam.crop; else avisos.push('camera.crop debe estar entre 0.5 y 8'); }
-  if (typeof cam.label === 'string' && cam.label.trim()) T.camera.label = cam.label.trim().slice(0, MAX.label);
-  if (typeof cam.defaultLens === 'string') { if (LENTES[cam.defaultLens]) LENTE_DEF = cam.defaultLens; else avisos.push('camera.defaultLens no existe'); }
-  if (typeof cfg.flashLabel === 'string' && cfg.flashLabel.trim()) T.flash.label = cfg.flashLabel.trim().slice(0, MAX.label);
+  if (['label', 'sensorWidth', 'crop', 'defaultLens'].some(k => cam[k] != null)) {
+    const mia = { id: 'mi-camara', marca: 'Mi equipo', nombre: 'Mi cámara', montura: null, sensor: 23.5, lente: LEN[CAM[CAM_DEF].lente] ? CAM[CAM_DEF].lente : Object.keys(LEN)[0] };
+    if (cam.sensorWidth != null) { if (numOk(cam.sensorWidth, 4, 60)) mia.sensor = cam.sensorWidth; else avisos.push('camera.sensorWidth debe estar entre 4 y 60 mm'); }
+    if (cam.crop != null) { if (numOk(cam.crop, .5, 8)) mia.crop = cam.crop; else avisos.push('camera.crop debe estar entre 0.5 y 8'); }
+    if (typeof cam.label === 'string' && cam.label.trim()) mia.nombre = cam.label.trim().slice(0, MAX.label);
+    if (typeof cam.defaultLens === 'string') { if (LEN[cam.defaultLens]) mia.lente = cam.defaultLens; else avisos.push('camera.defaultLens no existe'); }
+    CAM[mia.id] = mia; CAM_DEF = mia.id;
+  }
+  T.camera.label = CAM[CAM_DEF].nombre;
+  if (typeof cfg.flashLabel === 'string' && cfg.flashLabel.trim()) { T.flash.label = cfg.flashLabel.trim().slice(0, MAX.label); T.flash.labelFijo = true; }
   if (avisos.length) console.warn('[lighting-diagram] objetos-custom.js:\n' + avisos.join('\n'));
 })();
 
 /* ---------- Ayudantes de tipos ---------- */
-const modDe = it => !!it && it.type === 'flash' && MODS_FLASH[it.mod] ? MODS_FLASH[it.mod] : null;
-const conSoftbox = it => !!it && it.type === 'flash' && it.mod === 'softbox';
+const modDe = it => !!it && MODS[it.type] && MODS[it.type][it.mod] ? MODS[it.type][it.mod] : null;
+const conSoftbox = it => !!it && !!MODS[it.type] && it.mod === 'softbox';
 const haz = it => modDe(it) ? modDe(it).beam : T[it.type].beam;
 const cajaDe = it => modDe(it) ? modDe(it).hit : T[it.type].hit;
 // Luz con color elegible (360° o RGB como el tubo): el color lo elige el usuario en el panel.
@@ -154,20 +195,27 @@ const tieneColor = it => esOmni(it) || aceptaGel(it);
 function lineaLuz(it) {
   const partes = [];
   if (modDe(it)) partes.push('con ' + modDe(it).linea);
-  if (aceptaGel(it) && it.color) partes.push('gel ' + ((GELES.find(g => g[1] === it.color) || [0, 0, 'de color'])[2]));
+  if (aceptaGel(it) && it.color) partes.push((it.type === 'panel' ? 'color ' : 'gel ') + ((GELES.find(g => g[1] === it.color) || [0, 0, it.type === 'panel' ? 'a medida' : 'de color'])[2]));
   return partes.join(' · ');
 }
-const FIG_FLASH_SOFTBOX = `<g transform="translate(0 -20)"><path d="M-10 20 L10 20 L46 -18 L-46 -18 Z" fill="#fff" ${S}/><line x1="-46" y1="-18" x2="46" y2="-18" stroke="#f2a900" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(0 20)">${T.flash.shape}</g>`;
+// Softbox delante y la luz detrás, con la cabeza metida en el anillo del softbox.
+const figSoftbox = sh => `<g transform="translate(0 -20)"><path d="M-10 20 L10 20 L46 -18 L-46 -18 Z" fill="#fff" ${S}/><line x1="-46" y1="-18" x2="46" y2="-18" stroke="#f2a900" stroke-width="6" stroke-linecap="round"/></g><g transform="translate(0 20)">${sh}</g>`;
 const FIG_FLASH_TARJETA = `${T.flash.shape}<rect x="-15" y="-27" width="30" height="5" rx="1.5" fill="#fff" ${S}/>`;
-const conGel = (fig, it) => it && it.type === 'flash' && it.color ? fig.split('#f2a900').join(it.color) : fig;
+// Con gel, la parte que emite luz (y el frente del softbox) se pinta del color del gel. Los custom usan {{color}}.
+const conGel = (fig, it) => it && it.color && aceptaGel(it) && !T[it.type].custom ? fig.split('#f2a900').join(it.color) : fig;
 function figura(t, it) {
-  if (it && it.type === 'flash') return conGel(conSoftbox(it) ? FIG_FLASH_SOFTBOX : modDe(it) ? FIG_FLASH_TARJETA : t.shape, it);
   if (typeof t.shape === 'function') return t.shape(it && it.color ? it.color : (t.beam && t.beam.color) || COLOR_TUBO_DEF);
-  return t.shape;
+  if (!it || !MODS[it.type]) return conGel(t.shape, it);
+  return conGel(conSoftbox(it) ? figSoftbox(t.shape) : modDe(it) ? FIG_FLASH_TARJETA : t.shape, it);
 }
-const anguloVision = f => 2 * Math.atan(SENSOR_ANCHO / (2 * f)) * 180 / Math.PI;
-const lenteDe = it => LENTES[it.lens] || LENTES[LENTE_DEF];
-const textoLente = it => { const l = lenteDe(it); return l.min === l.max ? l.short : `${l.short} · ${Math.round(it.focal)} mm`; };
+/* Cámara: el cono es el ángulo de visión horizontal real, según el ancho del sensor del modelo. */
+const camDe = it => CAM[it.model] || CAM[CAM_DEF];
+const cropDe = cam => cam.crop || 36 / cam.sensor; // factor de recorte respecto a full frame (36 mm)
+const nombreModelo = it => it.type === 'camera' ? camDe(it).nombre : (LUZ[it.model] || {}).nombre || T[it.type].label;
+const encaja = (l, cam) => !l.montura || !cam.montura || l.montura === cam.montura;
+const anguloVision = it => 2 * Math.atan(camDe(it).sensor / (2 * it.focal)) * 180 / Math.PI;
+const lenteDe = it => LEN[it.lens] || LEN[camDe(it).lente];
+const textoLente = it => { const l = lenteDe(it); return l.min === l.max ? l.corto : `${l.corto} · ${Math.round(it.focal)} mm`; };
 
 /* ---------- Estado ---------- */
 let doc, selId = null, drag = null, editing = false, dirty = false, esquemaId = null;
@@ -181,11 +229,11 @@ function sample() {
   const mk = (id, type, x, y, rot, label, detail, extra) => { const t = T[type]; return Object.assign({ id, type, x, y, rot, s: t.s, label, detail: detail || '', beam: !!t.beam, len: t.beam ? t.beam.len : 0 }, extra || {}); };
   return { title: 'Retrato con luz principal (ejemplo)', grid: true, items: [
     mk(1, 'bg', 600, 140, 0, 'Fondo gris', '', { s: 1.6 }),
-    mk(2, 'flash', 730, 260, -45, T.flash.label, '1/16 · sobre el fondo', { len: 170, mod: 'none' }),
+    mk(2, 'flash', 730, 260, -45, T.flash.label, '1/16 · sobre el fondo', { len: 170, mod: 'none', model: POR_TIPO.flash }),
     mk(3, 'subject', 600, 360, 180, 'Modelo'),
     mk(4, 'reflector', 860, 400, -79, 'Reflector', 'Relleno'),
-    mk(5, 'flash', 330, 430, 72, T.flash.label, 'Luz principal · 45°', { len: 320, mod: 'softbox' }),
-    mk(6, 'camera', 600, 660, 0, T.camera.label, '', { len: 360, lens: LENTE_DEF, focal: LENTES[LENTE_DEF].def })
+    mk(5, 'flash', 330, 430, 72, T.flash.label, 'Luz principal · 45°', { len: 320, mod: 'softbox', model: POR_TIPO.flash }),
+    ponerLente(mk(6, 'camera', 600, 660, 0, T.camera.label, '', { len: 360, model: CAM_DEF }))
   ] };
 }
 const blank = () => ({ title: '', grid: true, items: [] });
@@ -198,18 +246,24 @@ function cleanDoc(d) {
     const o = { id: out.items.length + 1, type: i.type, x: clamp(+i.x || 0, 0, 1200), y: clamp(+i.y || 0, 0, 800), rot: clamp(+i.rot || 0, -180, 180),
       s: clamp(+i.s || t.s, .5, 3), label: String(i.label == null ? '' : i.label).slice(0, MAX.label), detail: String(i.detail || '').slice(0, MAX.detail),
       beam: !!t.beam && i.beam !== false, len: t.beam ? clamp(+i.len || t.beam.len, 80, 600) : 0 };
-    if (i.type === 'camera') ponerLente(o, i.lens, i.focal);
-    if (i.type === 'flash') o.mod = MODS_FLASH[i.mod] ? i.mod : 'none';
+    // Esquemas sin modelo (versiones anteriores) toman el de serie de cada tipo.
+    if (i.type === 'camera') { o.model = CAM[i.model] ? i.model : CAM_DEF; ponerLente(o, i.lens, i.focal); }
+    if (TIPOS_LUZ.includes(i.type)) o.model = LUZ[i.model] && LUZ[i.model].tipo === i.type ? i.model : POR_TIPO[i.type];
+    if (MODS[i.type]) o.mod = MODS[i.type][i.mod] ? i.mod : 'none';
     if (esOmni(o)) o.color = esHex(i.color) ? i.color.toLowerCase() : t.beam.color || COLOR_TUBO_DEF;
     else if (aceptaGel(o) && esHex(i.color)) o.color = i.color.toLowerCase();
     out.items.push(o);
   });
   return out;
 }
+// El lente tiene que ser de la montura de la cámara; si no, el de serie de esa cámara.
 function ponerLente(it, lens, focal) {
-  it.lens = LENTES[lens] ? lens : LENTE_DEF;
-  const l = LENTES[it.lens];
+  const cam = camDe(it), l0 = LEN[lens];
+  it.model = cam.id;
+  it.lens = l0 && encaja(l0, cam) ? lens : cam.lente;
+  const l = LEN[it.lens];
   it.focal = clamp(Math.round(+focal || l.def), l.min, l.max);
+  return it;
 }
 
 /* ---------- Geometría de la luz (coordenadas del lienzo) ---------- */
@@ -222,7 +276,7 @@ const angEntre = (a, b) => Math.acos(clamp(pp(uni(a), uni(b)), -1, 1));
 const P = a => `${a[0].toFixed(1)} ${a[1].toFixed(1)}`;
 const mundo = (it, px, py) => sum([it.x, it.y], girar([px, py], it.rot));
 const COLOR = { gAmber: '#f2a900', gBlue: '#4b7fb5', gSky: '#6fb3e8' };
-const anguloCono = it => it.type === 'camera' ? anguloVision(it.focal) : haz(it).ang;
+const anguloCono = it => it.type === 'camera' ? anguloVision(it) : haz(it).ang;
 const colorLuz = it => esOmni(it) ? it.color : (aceptaGel(it) && it.color) ? it.color : (haz(it).color || COLOR[haz(it).g]);
 
 function cono(it) {
@@ -360,10 +414,13 @@ function syncPanel() {
   $('f-scale').value = it.s; $('o-scale').textContent = it.s.toFixed(2) + '×';
   $('f-beam').checked = it.beam; $('f-len').value = it.len || 0; $('o-len').textContent = Math.round(it.len || 0);
   $('w-len').hidden = !it.beam;
+  const conModelo = it.type === 'camera' || TIPOS_LUZ.includes(it.type);
+  $('w-modelo').hidden = !conModelo;
+  if (conModelo) syncModelo(it);
   $('w-lente').hidden = it.type !== 'camera';
   if (it.type === 'camera') syncLente(it);
-  $('w-mod-flash').hidden = it.type !== 'flash';
-  if (it.type === 'flash') $('f-mod').value = modDe(it) ? it.mod : 'none';
+  $('w-mod-flash').hidden = !MODS[it.type];
+  if (MODS[it.type]) { $('o-card').hidden = $('o-card').disabled = it.type !== 'flash'; $('f-mod').value = modDe(it) ? it.mod : 'none'; }
   $('w-color').hidden = !tieneColor(it);
   if (tieneColor(it)) syncColor(it);
   const ayuda = it.type === 'flash' && it.mod === 'card'
@@ -378,17 +435,36 @@ let listaColores = null;
 function syncColor(it) {
   const lista = esOmni(it) ? COLORES_TUBO : GELES;
   if (listaColores !== lista) { $('colores').innerHTML = lista.map(muestra).join(''); listaColores = lista; }
-  $('l-color').textContent = esOmni(it) ? 'Color de la luz' : 'Gel de color (o uno a tu gusto)';
+  $('l-color').textContent = esOmni(it) ? 'Color de la luz' : it.type === 'panel' ? 'Color de la luz (opcional)' : 'Gel de color (o uno a tu gusto)';
   $('f-color').value = it.color || '#ffffff';
   document.querySelectorAll('#colores .esq-color').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === (it.color || ''))));
 }
+// Selector de modelo: cámaras o luces, agrupadas por marca. Se rehace solo al cambiar de cámaras a luces.
+const porMarca = (lista, texto) => [...new Set(lista.map(m => m.marca))].map(mc => `<optgroup label="${esc(mc)}">${lista.filter(m => m.marca === mc)
+  .map(m => `<option value="${esc(m.id)}">${esc(texto(m))}</option>`).join('')}</optgroup>`).join('');
+let listaModelos = null;
+function syncModelo(it) {
+  const clase = it.type === 'camera' ? 'camara' : 'luz';
+  if (listaModelos !== clase) {
+    $('f-model').innerHTML = clase === 'camara' ? porMarca(Object.values(CAM), m => m.nombre) : porMarca(Object.values(LUZ), m => `${m.nombre} · ${NOMBRE_TIPO[m.tipo]}`);
+    listaModelos = clase;
+  }
+  $('f-model').value = it.model;
+}
+// Lentes que encajan en la montura de la cámara elegida.
+let monturaLentes;
 function syncLente(it) {
-  const l = lenteDe(it), f = $('f-focal');
+  const cam = camDe(it), l = lenteDe(it), f = $('f-focal');
+  if (monturaLentes !== cam.montura) {
+    $('f-lens').innerHTML = porMarca(Object.values(LEN).filter(x => encaja(x, cam)), x => x.nombre);
+    monturaLentes = cam.montura;
+  }
   $('f-lens').value = it.lens;
   f.min = l.min; f.max = l.max; f.value = it.focal;
   $('w-focal').hidden = l.min === l.max;
   $('o-focal').textContent = Math.round(it.focal) + ' mm';
-  $('o-vision').textContent = `${l.min === l.max ? 'Focal fija de ' + l.min + ' mm · ' : ''}Ángulo de visión ${anguloVision(it.focal).toFixed(1)}° · equivale a ${Math.round(it.focal * CROP)} mm en full frame.`;
+  const crop = cropDe(cam);
+  $('o-vision').textContent = `${l.min === l.max ? 'Focal fija de ' + l.min + ' mm · ' : ''}Ángulo de visión ${anguloVision(it).toFixed(1)}° · ${crop < 1.1 ? 'sensor full frame' : `equivale a ${Math.round(it.focal * crop)} mm en full frame`}.`;
 }
 function syncAll() { $('title').value = doc.title; $('grid').checked = doc.grid; render(); syncPanel(); }
 function select(id) {
@@ -396,7 +472,6 @@ function select(id) {
   if (id != null) { const i = doc.items.findIndex(x => x.id === id); if (i >= 0) doc.items.push(doc.items.splice(i, 1)[0]); }
   render(); syncPanel();
 }
-$('f-lens').innerHTML = Object.entries(LENTES).map(([id, l]) => `<option value="${esc(id)}">${esc(l.name)}</option>`).join('');
 
 /* ---------- Edición ---------- */
 const beginEdit = () => { if (!editing) { pushHist(); editing = true; } };
@@ -418,8 +493,8 @@ bindRange('f-len', 'len', 'o-len', v => Math.round(v));
 $('f-beam').addEventListener('change', e => { const it = byId(selId); if (!it) return; pushHist(); it.beam = e.target.checked; $('w-len').hidden = !it.beam; changed(); });
 function turn(d) { const it = byId(selId); if (!it) return; pushHist(); it.rot = ((it.rot + d + 540) % 360) - 180; $('f-rot').value = it.rot; $('o-rot').textContent = Math.round(it.rot) + '°'; changed(); }
 $('f-mod').addEventListener('change', e => {
-  const it = byId(selId); if (!it || it.type !== 'flash') return; pushHist();
-  it.mod = MODS_FLASH[e.target.value] ? e.target.value : 'none';
+  const it = byId(selId); if (!it || !MODS[it.type]) return; pushHist();
+  it.mod = MODS[it.type][e.target.value] ? e.target.value : 'none';
   it.len = haz(it).len; // el alcance típico cambia mucho entre modificadores
   changed(); syncPanel();
 });
@@ -434,9 +509,27 @@ $('f-color').addEventListener('input', e => ponerColor(e.target.value, true));
 $('f-color').addEventListener('change', endEdit);
 $('f-lens').addEventListener('change', e => {
   const it = byId(selId); if (!it || it.type !== 'camera') return; pushHist();
-  const l = LENTES[e.target.value] || LENTES[LENTE_DEF];
+  const l = LEN[e.target.value] || lenteDe(it);
   ponerLente(it, e.target.value, it.focal >= l.min && it.focal <= l.max ? it.focal : l.def);
   syncLente(it); changed();
+});
+// Cambiar de modelo: en una luz puede cambiar el tipo (un flash pasa a estrobo, COB, tubo o panel).
+// Si el nombre era el del modelo anterior (o el de serie), toma el del nuevo; si lo escribiste tú, se respeta.
+$('f-model').addEventListener('change', e => {
+  const it = byId(selId); if (!it) return;
+  const id = e.target.value, viejo = nombreModelo(it), tipoAntes = it.type;
+  if (it.type === 'camera') { if (!CAM[id]) return; pushHist(); it.model = id; ponerLente(it, it.lens, it.focal); }
+  else {
+    const m = LUZ[id]; if (!m || !TIPOS_LUZ.includes(it.type)) return; pushHist();
+    it.type = m.tipo; it.model = id;
+    if (MODS[it.type]) { if (!MODS[it.type][it.mod]) it.mod = 'none'; } else delete it.mod;
+    if (esOmni(it)) it.color = tipoAntes === it.type && esHex(it.color) ? it.color : T[it.type].beam.color || COLOR_TUBO_DEF;
+    else if (tipoAntes === 'tube' || !aceptaGel(it)) delete it.color;
+    if (tipoAntes !== it.type) { it.len = haz(it).len; it.s = T[it.type].s; }
+  }
+  if (!it.label || it.label === viejo || it.label === T[tipoAntes].label) it.label = nombreModelo(it);
+  $('f-label').value = it.label;
+  changed(); syncPanel();
 });
 $('f-focal').addEventListener('input', e => {
   const it = byId(selId); if (!it || it.type !== 'camera') return; beginEdit();
@@ -475,9 +568,10 @@ $('palette').addEventListener('click', e => {
   const type = b.dataset.type, t = T[type]; if (!t) return; pushHist();
   const n = doc.items.length % 6 * 18;
   const it = { id: nextId(), type, x: 600 + n, y: 400 + n, rot: 0, s: t.s, label: t.label, detail: '', beam: !!t.beam, len: t.beam ? t.beam.len : 0 };
-  if (type === 'camera') ponerLente(it);
+  if (type === 'camera') { it.model = CAM_DEF; ponerLente(it); }
+  if (TIPOS_LUZ.includes(type)) { it.model = POR_TIPO[type]; if (!t.labelFijo) it.label = nombreModelo(it); }
   if (esOmni(it)) it.color = t.beam.color || COLOR_TUBO_DEF;
-  if (type === 'flash') { it.mod = b.dataset.mod === 'softbox' ? 'softbox' : 'none'; if (it.mod === 'softbox') it.len = MODS_FLASH.softbox.beam.len; }
+  if (MODS[type]) { it.mod = b.dataset.mod === 'softbox' ? 'softbox' : 'none'; if (it.mod === 'softbox') it.len = MOD_SOFTBOX.beam.len; }
   doc.items.push(it); select(it.id); marcar(true);
 });
 

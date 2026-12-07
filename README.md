@@ -15,14 +15,19 @@
 ### Qué hace
 
 - **Lienzo de 1200×800** con cuadrícula opcional, y el título y la fecha impresos en la imagen.
-- **Elementos incluidos:** cámara, flash, softbox, sombrilla, beauty dish, tubo RGB, reflector, difusor, ventana, modelo, fondo, mueble y nota.
+- **Elementos incluidos:** cámara, flash, estrobo, luz LED COB, panel LED, softbox, sombrilla, beauty dish, tubo RGB, reflector, difusor, ventana, modelo, fondo, mueble y nota.
 - **La luz se comporta como luz:**
   - **Reflector:** si un cono de luz le pega, rebota (como un espejo, un poco abierto). Detrás de él no pasa la luz directa.
   - **Difusor:** la luz sale del otro lado más abierta y suave.
-- **Cámara con lentes reales:** el cono es el **ángulo de visión horizontal** del lente a esa focal. Trae Tamron 28-200, kit 16-50 y TTArtisan 35 mm f/1.4, y puedes agregar los tuyos.
-- **Flash:**
-  - **Modificadores:** directo, softbox montado o tarjeta de rebote.
-  - **Geles:** CTO, ½ CTO, CTB, ½ CTB, colores o uno libre.
+- **Catálogo de equipo por marca** ([js/equipo.js](js/equipo.js)), en el selector «Modelo»:
+  - **26 cámaras** de Sony, Canon, Nikon, Fujifilm y Panasonic.
+  - **18 lentes**, filtrados por la montura de la cámara elegida.
+  - **41 luces** de Godox, Profoto, Aputure/Amaran, Nanlite y Ulanzi. Si eliges una luz de otro tipo (por ejemplo, de flash a estrobo o tubo), el elemento cambia de figura y de haz.
+  - Son **valores de referencia aproximados** (ancho del sensor, rango focal, tipo de luz). Si ves un error, abre un issue o un PR.
+- **Cámara con lentes reales:** el cono es el **ángulo de visión horizontal** del lente a esa focal, con el ancho del sensor de cada cámara. Puedes agregar tu cámara y tus lentes.
+- **Flash, estrobo y luz COB:**
+  - **Modificadores:** directa o softbox montado; el flash también acepta tarjeta de rebote.
+  - **Geles:** CTO, ½ CTO, CTB, ½ CTB, colores o uno libre (el panel LED acepta color).
 - **Tubo RGB:** cualquier color del círculo cromático (presets de 2500K, 5600K, 9000K y RGB). Ilumina hacia el frente en un abanico de unos 190°.
 - **Edición:** arrastrar con el dedo o el mouse, girar, tamaño, alcance del haz, nombre y detalle (potencia, ángulo, distancia), duplicar, eliminar y deshacer.
 - **Atajos:**
@@ -81,9 +86,9 @@ Edita **`objetos-custom.js`**, en la raíz del proyecto. Ahí puedes agregar:
 | `objects` con `kind: 'light360'` | Luces de 360° con color elegible |
 | `objects` con `kind: 'reflector'` / `'diffuser'` | Reflectores y difusores que **sí afectan la luz** |
 | `objects` con `kind: 'object'` | Cualquier objeto sin luz (bancos, tripiés, props) |
-| `lenses` | Lentes con su rango focal |
+| `lenses` | Lentes con su rango focal (y montura, si quieres) |
 | `gels`, `lightColors` | Geles y colores extra |
-| `camera` | Ancho del sensor y factor de recorte de tu cámara, y lente por defecto |
+| `camera` | «Mi cámara»: ancho del sensor, factor de recorte y lente por defecto. Acepta cualquier lente |
 
 👉 **Guía paso a paso:** [docs/objetos-custom.md](docs/objetos-custom.md). El ejemplo completo está en [ejemplos/objetos-custom.ejemplo.js](ejemplos/objetos-custom.ejemplo.js).
 
@@ -99,7 +104,7 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 { "title": "Retrato", "grid": true, "items": [
   { "id": 1, "type": "flash", "x": 330, "y": 430, "rot": 72, "s": 1.4,
     "label": "Godox TT600", "detail": "1/8 · 45°", "beam": true, "len": 300,
-    "mod": "softbox", "color": "#6fa8f0" }
+    "model": "godox-tt600", "mod": "softbox", "color": "#6fa8f0" }
 ] }
 ```
 
@@ -109,9 +114,10 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 | `rot` | Giro, de −180° a 180° |
 | `s` | Tamaño, de 0.5 a 3 |
 | `len` | Alcance del haz, de 80 a 600 |
+| `model` | Cámara o luz del catálogo (`js/equipo.js`). Si falta, se usa la de serie de ese tipo |
 | `lens`, `focal` | Solo la cámara |
-| `mod` | Solo el flash: `none`, `softbox` o `card` |
-| `color` | Gel del flash, o color del tubo RGB o de una luz de 360° |
+| `mod` | Flash, estrobo y COB: `none` o `softbox`; el flash también `card` |
+| `color` | Gel (flash, estrobo, COB), color del panel LED, del tubo RGB o de una luz de 360° |
 
 ### Contribuir
 
@@ -128,14 +134,19 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 ### What it does
 
 - **1200×800 canvas** with an optional grid, and the title and date printed on the image.
-- **Built-in items:** camera, flash, softbox, umbrella, beauty dish, RGB tube, reflector, diffuser, window, model, background, furniture and note.
+- **Built-in items:** camera, flash, strobe, COB LED light, LED panel, softbox, umbrella, beauty dish, RGB tube, reflector, diffuser, window, model, background, furniture and note.
 - **Light behaves like light:**
   - **Reflector:** a light cone hitting it bounces off (mirror-like, slightly spread), and direct light is blocked behind it.
   - **Diffuser:** light comes out the other side wider and softer.
-- **Camera with real lenses:** the cone is the lens's **horizontal angle of view** at the chosen focal length. Ships with Tamron 28-200, the 16-50 kit and TTArtisan 35mm f/1.4; you can add your own.
-- **Flash:**
-  - **Modifiers:** bare, mounted softbox or bounce card.
-  - **Gels:** CTO, ½ CTO, CTB, ½ CTB, colors or any custom color.
+- **Gear catalog by brand** ([js/equipo.js](js/equipo.js)), in the «Modelo» (model) picker:
+  - **26 cameras** from Sony, Canon, Nikon, Fujifilm and Panasonic.
+  - **18 lenses**, filtered by the selected camera's mount.
+  - **41 lights** from Godox, Profoto, Aputure/Amaran, Nanlite and Ulanzi. Picking a light of another type (say, flash to strobe or tube) changes the item's shape and beam.
+  - These are **approximate reference values** (sensor width, focal range, light type). If you spot a mistake, open an issue or a PR.
+- **Camera with real lenses:** the cone is the lens's **horizontal angle of view** at the chosen focal length, using each camera's sensor width. You can add your own camera and lenses.
+- **Flash, strobe and COB light:**
+  - **Modifiers:** bare or mounted softbox; the flash also takes a bounce card.
+  - **Gels:** CTO, ½ CTO, CTB, ½ CTB, colors or any custom color (the LED panel takes a color).
 - **RGB tube:** any color on the color wheel (2500K, 5600K, 9000K and RGB presets). It lights forward in a fan of about 190°.
 - **Editing:** drag with finger or mouse, rotate, resize, beam reach, name and detail (power, angle, distance), duplicate, delete and undo.
 - **Shortcuts:**
@@ -194,9 +205,9 @@ Edit **`objetos-custom.js`** in the project root. You can add:
 | `objects` with `kind: 'light360'` | 360° lights with a selectable color |
 | `objects` with `kind: 'reflector'` / `'diffuser'` | Reflectors and diffusers that **actually affect light** |
 | `objects` with `kind: 'object'` | Any object without light (stools, stands, props) |
-| `lenses` | Lenses with their focal range |
+| `lenses` | Lenses with their focal range (and mount, optionally) |
 | `gels`, `lightColors` | Extra gels and colors |
-| `camera` | Your camera's sensor width, crop factor and default lens |
+| `camera` | «My camera»: sensor width, crop factor and default lens. Takes any lens |
 
 👉 **Step-by-step guide:** [docs/custom-objects.md](docs/custom-objects.md). The full example is in [ejemplos/objetos-custom.ejemplo.js](ejemplos/objetos-custom.ejemplo.js).
 

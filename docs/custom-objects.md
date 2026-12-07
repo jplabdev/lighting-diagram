@@ -95,14 +95,19 @@ lenses: [
 | `min`, `max` | Focal range in mm. If they're equal it's a prime, and the focal slider is hidden. |
 | `short` | Text on the canvas label. |
 | `default` | Initial focal length. |
+| `mount` | Optional: `sony-e`, `canon-rf`, `nikon-z`, `fuji-x` or `l-mount`. With a mount, the lens only shows up for cameras with that mount; without one, for all of them. |
 
-The angle of view uses the **sensor width** from `camera.sensorWidth`.
+Your lenses are listed under «Mis lentes». The angle of view uses the **sensor width** of the selected camera.
 
 ## 5. Camera (`camera`)
+
+The catalog ([js/equipo.js](../js/equipo.js)) already has 26 cameras. If yours isn't there, define it here: it shows up as **«Mi equipo»** in the «Modelo» picker, it's the default camera when you add one, and it **takes any lens**.
 
 ```js
 camera: { label: 'Canon R6', sensorWidth: 36, crop: 1, defaultLens: 'sony-50-18' }
 ```
+
+`crop` is optional: if you leave it out, it's 36 / `sensorWidth`.
 
 | Sensor | `sensorWidth` | `crop` |
 |---|---|---|
