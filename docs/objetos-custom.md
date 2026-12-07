@@ -43,12 +43,12 @@ gels: true,   // opcional: permite elegir gel
 ```
 | Campo de `beam` | Qué es |
 |---|---|
-| `angle` | Apertura del cono en grados (5 a 179). |
+| `angle` | Apertura en grados (5 a 300). Desde 150° se dibuja como abanico (sector circular), útil para tubos LED o luces muy abiertas. |
 | `front` | Dónde nace el cono: distancia desde el centro del dibujo hacia el frente (arriba), en unidades del dibujo. |
 | `reach` | Alcance inicial (80 a 600). Luego se ajusta con «Alcance del haz». |
 | `color` | Color de la luz (`#rrggbb`). |
 
-**`'light360'`: luz de 360°** (tubos y bolas RGB). El círculo de luz sale del centro.
+**`'light360'`: luz de 360°**, en todas direcciones (bolas RGB, focos desnudos). El círculo de luz sale del centro. Para un tubo que ilumina solo hacia un lado, usa `'light'` con `angle: 190`.
 ```js
 beam: { reach: 200, color: '#22c7e8' },  // color = color inicial; luego se elige en el panel
 ```

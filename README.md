@@ -15,7 +15,7 @@
 ### Qué hace
 
 - **Lienzo de 1200×800** con cuadrícula opcional, y el título y la fecha impresos en la imagen.
-- **Elementos incluidos:** cámara, flash, softbox, sombrilla, beauty dish, tubo RGB de 360°, reflector, difusor, ventana, modelo, fondo, mueble y nota.
+- **Elementos incluidos:** cámara, flash, softbox, sombrilla, beauty dish, tubo RGB, reflector, difusor, ventana, modelo, fondo, mueble y nota.
 - **La luz se comporta como luz:**
   - **Reflector:** si un cono de luz le pega, rebota (como un espejo, un poco abierto). Detrás de él no pasa la luz directa.
   - **Difusor:** la luz sale del otro lado más abierta y suave.
@@ -23,7 +23,7 @@
 - **Flash:**
   - **Modificadores:** directo, softbox montado o tarjeta de rebote.
   - **Geles:** CTO, ½ CTO, CTB, ½ CTB, colores o uno libre.
-- **Tubo RGB:** luz de 360° del color que elijas, con presets de 2500K, 5600K, 9000K y RGB.
+- **Tubo RGB:** cualquier color del círculo cromático (presets de 2500K, 5600K, 9000K y RGB). Ilumina hacia el frente en un abanico de unos 190°.
 - **Edición:** arrastrar con el dedo o el mouse, girar, tamaño, alcance del haz, nombre y detalle (potencia, ángulo, distancia), duplicar, eliminar y deshacer.
 - **Atajos:**
 
@@ -111,7 +111,7 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 | `len` | Alcance del haz, de 80 a 600 |
 | `lens`, `focal` | Solo la cámara |
 | `mod` | Solo el flash: `none`, `softbox` o `card` |
-| `color` | Gel del flash o color de una luz de 360° |
+| `color` | Gel del flash, o color del tubo RGB o de una luz de 360° |
 
 ### Contribuir
 
@@ -128,7 +128,7 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 ### What it does
 
 - **1200×800 canvas** with an optional grid, and the title and date printed on the image.
-- **Built-in items:** camera, flash, softbox, umbrella, beauty dish, 360° RGB tube, reflector, diffuser, window, model, background, furniture and note.
+- **Built-in items:** camera, flash, softbox, umbrella, beauty dish, RGB tube, reflector, diffuser, window, model, background, furniture and note.
 - **Light behaves like light:**
   - **Reflector:** a light cone hitting it bounces off (mirror-like, slightly spread), and direct light is blocked behind it.
   - **Diffuser:** light comes out the other side wider and softer.
@@ -136,7 +136,7 @@ Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo 
 - **Flash:**
   - **Modifiers:** bare, mounted softbox or bounce card.
   - **Gels:** CTO, ½ CTO, CTB, ½ CTB, colors or any custom color.
-- **RGB tube:** a 360° light in any color, with 2500K, 5600K, 9000K and RGB presets.
+- **RGB tube:** any color on the color wheel (2500K, 5600K, 9000K and RGB presets). It lights forward in a fan of about 190°.
 - **Editing:** drag with finger or mouse, rotate, resize, beam reach, name and detail (power, angle, distance), duplicate, delete and undo.
 - **Shortcuts:**
 

@@ -43,12 +43,12 @@ gels: true,   // optional: enables gel selection
 ```
 | `beam` field | Meaning |
 |---|---|
-| `angle` | Cone opening in degrees (5–179). |
+| `angle` | Opening in degrees (5–300). From 150° on it is drawn as a fan (circular sector), handy for LED tubes or very wide lights. |
 | `front` | Where the cone starts: distance from the drawing's center toward its front (up), in drawing units. |
 | `reach` | Initial reach (80–600). Adjustable later with «Alcance del haz». |
 | `color` | Light color (`#rrggbb`). |
 
-**`'light360'`: 360° light** (RGB tubes and orbs). The light circle comes from the center.
+**`'light360'`: 360° light**, in every direction (RGB orbs, bare bulbs). The light circle comes from the center. For a tube that lights only one side, use `'light'` with `angle: 190`.
 ```js
 beam: { reach: 200, color: '#22c7e8' },  // color = initial color; then chosen in the panel
 ```

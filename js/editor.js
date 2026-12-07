@@ -38,7 +38,8 @@ const T = {
     shape: `<path d="M-50 -16 Q0 52 50 -16 Z" fill="#fff" ${S}/><line x1="-50" y1="-16" x2="50" y2="-16" stroke="#f2a900" stroke-width="5" stroke-linecap="round"/><line x1="0" y1="10" x2="0" y2="34" ${S}/>` },
   dish: { name: 'Beauty dish', label: 'Beauty dish', s: 1.4, hit: [28, 36], beam: { ang: 50, front: 24, g: 'gAmber', len: 260 },
     shape: `<circle r="24" fill="#fff" ${S}/><circle r="9" fill="#f2a900" ${S}/><line x1="0" y1="24" x2="0" y2="36" ${S}/>` },
-  tube: { name: 'Tubo RGB', label: 'Ulanzi VL119', s: 1.3, hit: [46, 9], beam: { ang: 360, front: 0, len: 220, omni: true, color: COLOR_TUBO_DEF },
+  // Ulanzi VL119: «360°» es el círculo de color RGB; la luz sale hacia el frente en unos 190° (abanico).
+  tube: { name: 'Tubo RGB', label: 'Ulanzi VL119', s: 1.3, hit: [46, 9], beam: { ang: 190, front: 0, len: 220, rgb: true, color: COLOR_TUBO_DEF },
     shape: c => `<rect x="-44" y="-6" width="88" height="12" rx="5" fill="#1b1d22"/><rect x="-26" y="-3.2" width="66" height="6.4" rx="3" fill="${c}"/><rect x="-41" y="-2" width="9" height="4" rx="1" fill="#8b93a1"/>` },
   reflector: { name: 'Reflector', label: 'Reflector', s: 1.4, hit: [42, 20], beam: null, panel: 'reflector', half: 40,
     help: 'Rebota la luz que le llega: gíralo para dirigir el rebote. Detrás de él no pasa la luz directa.',
@@ -56,7 +57,7 @@ const T = {
     shape: `<rect x="-36" y="-26" width="72" height="52" rx="4" fill="none" stroke="#7b8391" stroke-width="2" stroke-dasharray="7 5"/>` },
   note: { name: 'Nota', label: 'Nota', s: 1, hit: [45, 17], beam: null, shape: '' }
 };
-T.tube.help = 'Ilumina en 360°: el alcance es el radio del círculo de luz.';
+T.tube.help = 'Ilumina hacia el frente en unos 190° (el «360°» del tubo es el círculo de color RGB). El alcance es el radio del abanico.';
 const ORDER = ['camera', 'flash', 'softbox', 'umbrella', 'dish', 'tube', 'reflector', 'diffuser', 'window', 'subject', 'bg', 'table', 'note'];
 const INTEGRADOS = new Set(ORDER);
 
@@ -102,7 +103,7 @@ const avisos = [];
     const b = o.beam && typeof o.beam === 'object' ? o.beam : {};
     const color = esHex(b.color) ? b.color.toLowerCase() : '#f2a900';
     if (o.kind === 'light') {
-      t.beam = { ang: numOk(b.angle, 5, 179) ? b.angle : 50, front: numOk(b.front, 0, 300) ? b.front : 20, len: numOk(b.reach, 80, 600) ? b.reach : 260, color };
+      t.beam = { ang: numOk(b.angle, 5, 300) ? b.angle : 50, front: numOk(b.front, 0, 300) ? b.front : 20, len: numOk(b.reach, 80, 600) ? b.reach : 260, color };
       t.gels = o.gels === true;
     } else if (o.kind === 'light360') {
       t.beam = { ang: 360, front: 0, len: numOk(b.reach, 80, 600) ? b.reach : 220, omni: true, color };
@@ -146,7 +147,8 @@ const modDe = it => !!it && it.type === 'flash' && MODS_FLASH[it.mod] ? MODS_FLA
 const conSoftbox = it => !!it && it.type === 'flash' && it.mod === 'softbox';
 const haz = it => modDe(it) ? modDe(it).beam : T[it.type].beam;
 const cajaDe = it => modDe(it) ? modDe(it).hit : T[it.type].hit;
-const esOmni = it => !!(T[it.type].beam && T[it.type].beam.omni);
+// Luz con color elegible (360° o RGB como el tubo): el color lo elige el usuario en el panel.
+const esOmni = it => !!(T[it.type].beam && (T[it.type].beam.omni || T[it.type].beam.rgb));
 const aceptaGel = it => !!T[it.type].gels;
 const tieneColor = it => esOmni(it) || aceptaGel(it);
 function lineaLuz(it) {
@@ -225,11 +227,13 @@ const colorLuz = it => esOmni(it) ? it.color : (aceptaGel(it) && it.color) ? it.
 
 function cono(it) {
   if (haz(it).omni) return { it, L: it.len, h: Math.PI, omni: true, A: [it.x, it.y], d: [0, -1] };
+  // Conos muy abiertos (150° o más) se dibujan como abanico: un cono triangular ya no sirve.
+  if (anguloCono(it) >= 150) return { it, L: it.len, h: rad(anguloCono(it) / 2), sector: true, A: mundo(it, 0, -haz(it).front * it.s), d: girar([0, -1], it.rot) };
   const L = it.len, h = rad(anguloCono(it) / 2), w = Math.tan(h) * L, fy = -haz(it).front * it.s;
   return { it, L, h, A: mundo(it, 0, fy), B1: mundo(it, -w, fy - L), Q: mundo(it, 0, fy - L - L * .12), B2: mundo(it, w, fy - L),
     F: mundo(it, 0, fy - L), d: girar([0, -1], it.rot) };
 }
-const dentro = (p, k) => { if (k.omni) { const dd = largo(res(p, k.A)); return dd > 1 && dd <= k.L; } const v = res(p, k.A), prof = pp(v, k.d); return prof > 1 && prof <= k.L && angEntre(v, k.d) <= k.h; };
+const dentro = (p, k) => { if (k.omni || k.sector) { const v = res(p, k.A), dd = largo(v); return dd > 1 && dd <= k.L && (k.omni || angEntre(v, k.d) <= k.h); } const v = res(p, k.A), prof = pp(v, k.d); return prof > 1 && prof <= k.L && angEntre(v, k.d) <= k.h; };
 function degradado(id, de, a, color, op0, op1 = .03) {
   return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${de[0].toFixed(1)}" y1="${de[1].toFixed(1)}" x2="${a[0].toFixed(1)}" y2="${a[1].toFixed(1)}"><stop offset="0" stop-color="${color}" stop-opacity="${op0}"/><stop offset="1" stop-color="${color}" stop-opacity="${op1}"/></linearGradient>`;
 }
@@ -243,7 +247,7 @@ function golpe(k, m) {
   const P1 = lerp(t1), P2 = lerp(t2), M = lerp((t1 + t2) / 2);
   const sombra = `M${P(P1)} L${P(P2)} L${P(sum(P2, por(uni(res(P2, k.A)), 4000)))} L${P(sum(P1, por(uni(res(P1, k.A)), 4000)))} Z`;
   const esRefl = tm.panel === 'reflector';
-  const resto = Math.max(k.L - (k.omni ? largo(res(M, k.A)) : pp(res(M, k.A), k.d)), 0), alcance = Math.max(resto, k.L * (esRefl ? .75 : .6), 110);
+  const resto = Math.max(k.L - ((k.omni || k.sector) ? largo(res(M, k.A)) : pp(res(M, k.A), k.d)), 0), alcance = Math.max(resto, k.L * (esRefl ? .75 : .6), 110);
   const e = uni(res(E2, E1)), n0 = [-e[1], e[0]], nLuz = pp(n0, res(k.A, E1)) > 0 ? n0 : por(n0, -1);
   let r1, r2, op;
   if (esRefl) {
@@ -261,13 +265,19 @@ function golpe(k, m) {
   return { sombra, forma: `M${P(P1)} L${P(P2)} L${P(F2)} Q${P(C)} ${P(F1)} Z`, de: M, a: sum(M, por(centro, alcance)), op };
 }
 
+// Abanico de luz: sector circular de radio L centrado en A, con apertura 2h hacia d.
+function abanico(k, relleno, mask) {
+  const g = k.h * 180 / Math.PI, S1 = sum(k.A, por(girar(k.d, -g), k.L)), S2 = sum(k.A, por(girar(k.d, g), k.L));
+  return `<path d="M${P(k.A)} L${P(S1)} A${k.L} ${k.L} 0 ${g > 90 ? 1 : 0} 1 ${P(S2)} Z" fill="${relleno}"${mask}/>`;
+}
+
 function luces() {
   let defs = '', directos = '', nuevas = '';
   const mods = doc.items.filter(i => T[i.type].panel);
   for (const it of doc.items) {
     const t = T[it.type]; if (!t.beam || !it.beam) continue;
     const k = cono(it), color = colorLuz(it), sombras = [];
-    defs += k.omni
+    defs += k.omni || k.sector
       ? `<radialGradient id="lz${it.id}" gradientUnits="userSpaceOnUse" cx="${k.A[0].toFixed(1)}" cy="${k.A[1].toFixed(1)}" r="${k.L}"><stop offset="0" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="${color}" stop-opacity=".03"/></radialGradient>`
       : degradado('lz' + it.id, k.A, k.F, color, haz(it).op != null ? haz(it).op : .5, .04);
     // La cámara no es luz: su cono (encuadre) no rebota ni se difumina.
@@ -285,6 +295,7 @@ function luces() {
     }
     directos += k.omni
       ? `<circle cx="${k.A[0].toFixed(1)}" cy="${k.A[1].toFixed(1)}" r="${k.L}" fill="url(#lz${it.id})"${mask}/>`
+      : k.sector ? abanico(k, `url(#lz${it.id})`, mask)
       : `<path d="M${P(k.A)} L${P(k.B1)} Q${P(k.Q)} ${P(k.B2)} Z" fill="url(#lz${it.id})"${mask}/>`;
   }
   return `<defs>${defs}</defs><g pointer-events="none">${directos}${nuevas}</g>`;
