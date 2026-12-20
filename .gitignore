@@ -1,3 +1,13 @@
 .DS_Store
 Thumbs.db
 *.swp
+
+# Grafo de graphify (local) / graphify graph (local)
+graphify-out/
+# Descargas de las herramientas de desarrollo / dev-tool downloads
+herramientas/.cache/
+# App de escritorio: lo que se genera al compilar / desktop app build output
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/icons/

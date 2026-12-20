@@ -1,224 +1,240 @@
 # lighting-diagram
 
-**Editor libre de esquemas de iluminación para fotografía.** Arma tu set visto desde arriba: luces, modificadores, reflectores, difusores, cámara y lente. Después exporta una imagen para tu cliente o tu equipo.
+**Planea la luz de tu sesión antes de cargar el equipo.** Arma el set con medidas reales, ilumínalo con equipo de verdad y mira por la cámara cómo saldría la foto. Es libre, gratuito y todo corre en tu computadora.
 
-**Free lighting diagram editor for photographers.** Build your setup from above with lights, modifiers, reflectors, diffusers, camera and lens, then export an image for your client or crew. → [English below](#english)
+**Plan your lighting before you load the car.** Build the set to real scale, light it with real gear and look through the camera to see how the shot would come out. Free software, no account, and everything runs on your machine. → **[Read this in English](#english)**
 
-**▶ Úsalo en línea · Try it online: <https://jplabdev.github.io/lighting-diagram/>**
+**▶ [Úsalo en línea · Try it online](https://jplabdev.github.io/lighting-diagram/)** · [Descargas · Downloads](https://github.com/jplabdev/lighting-diagram/releases) · Licencia [GPL-3.0](LICENSE)
 
-![Editor en modo claro](docs/captura-claro.png)
+![Retrato en estudio con octabox, stripbox de contra, reflector y cámara en trípode](docs/img/set.png)
+
+<sub>Escena calculada con `herramientas/referencia.mjs`, que usa el mismo método de luz que la app. / Scene computed with `herramientas/referencia.mjs`, which uses the same lighting method as the app.</sub>
 
 ---
 
 ## Español
 
-### Qué hace
+### Qué puedes hacer
 
-- **Lienzo de 1200×800** con cuadrícula opcional, y el título y la fecha impresos en la imagen.
-- **Elementos incluidos:** cámara, flash, estrobo, luz LED COB, panel LED, softbox, sombrilla, beauty dish, tubo RGB, reflector, difusor, ventana, modelo, fondo, mueble y nota.
-- **La luz se comporta como luz:**
-  - **Reflector:** si un cono de luz le pega, rebota (como un espejo, un poco abierto). Detrás de él no pasa la luz directa.
-  - **Difusor:** la luz sale del otro lado más abierta y suave.
-- **Catálogo de equipo por marca** ([js/equipo.js](js/equipo.js)), en el selector «Modelo»:
-  - **26 cámaras** de Sony, Canon, Nikon, Fujifilm y Panasonic.
-  - **18 lentes**, filtrados por la montura de la cámara elegida.
-  - **41 luces** de Godox, Profoto, Aputure/Amaran, Nanlite y Ulanzi. Si eliges una luz de otro tipo (por ejemplo, de flash a estrobo o tubo), el elemento cambia de figura y de haz.
-  - Son **valores de referencia aproximados** (ancho del sensor, rango focal, tipo de luz). Si ves un error, abre un issue o un PR.
-- **Cámara con lentes reales:** el cono es el **ángulo de visión horizontal** del lente a esa focal, con el ancho del sensor de cada cámara. Puedes agregar tu cámara y tus lentes.
-- **Flash, estrobo y luz COB:**
-  - **Modificadores:** directa o softbox montado; el flash también acepta tarjeta de rebote.
-  - **Geles:** CTO, ½ CTO, CTB, ½ CTB, colores o uno libre (el panel LED acepta color).
-- **Tubo RGB:** cualquier color del círculo cromático (presets de 2500K, 5600K, 9000K y RGB). Ilumina hacia el frente en un abanico de unos 190°.
-- **Edición:** arrastrar con el dedo o el mouse, girar, tamaño, alcance del haz, nombre y detalle (potencia, ángulo, distancia), duplicar, eliminar y deshacer.
-- **Atajos:**
-
-  | Tecla | Acción |
-  |---|---|
-  | Flechas | Mover (con Mayús, más rápido) |
-  | Supr | Borrar |
-  | Ctrl+Z | Deshacer |
-  | Ctrl+S | Guardar |
-
-- **Mis esquemas:** se guardan en tu navegador; desde ahí los abres, duplicas o borras.
-- **Archivos:** exporta **PNG de 2400×1600** sobre blanco y guarda o abre **archivos JSON**.
-- **Modo claro u oscuro**, según tu sistema. El papel siempre es blanco.
-- **Sin instalación, sin cuentas, sin internet y sin rastreo.** Es un solo HTML con JavaScript, sin dependencias.
-
-![Modo oscuro](docs/captura-oscuro.png)
-
-### Cómo instalarlo
-
-**Sin instalar nada:** ábrelo en <https://jplabdev.github.io/lighting-diagram/> desde la computadora, el celular o la tablet. Tus esquemas se guardan en tu propio navegador; no se suben a ningún servidor. Si prefieres tenerlo en tu equipo:
-
-**Opción 1. Descargar y abrir (la más fácil)**
-1. En GitHub, pulsa **Code → Download ZIP** y descomprímelo.
-2. Abre `index.html` con doble clic. Funciona en Chrome, Edge, Firefox y Safari, sin internet.
-
-**Opción 2. Con git**
-```bash
-git clone https://github.com/jplabdev/lighting-diagram.git
-```
-Luego abre `lighting-diagram/index.html`. Para actualizar, usa `git pull` dentro de la carpeta.
-
-**Opción 3. Como página en tu red (para usarlo desde el celular o la tablet)**
-
-Con Docker:
-```bash
-docker compose up -d
-```
-Abre `http://localhost:8080`. El `compose.yml` incluido solo escucha en tu propia máquina. Para entrar desde otros dispositivos de tu red, cambia `127.0.0.1:8080:80` por `8080:80`.
-
-Sirve también cualquier servidor de archivos estáticos (nginx, Caddy, Apache, GitHub Pages…). No necesita nada del lado del servidor.
-
-### Dónde quedan tus esquemas
-
-- **«Guardar»** los guarda en tu navegador (`localStorage`). Si borras los datos del navegador, o usas otro navegador o equipo, no estarán.
-- **«Guardar archivo»** descarga un `.json` que puedes respaldar, mandar o abrir en otra máquina con **«Abrir archivo»**.
-- **«Exportar PNG»** descarga la imagen para tu cliente.
-
-### Agregar tu propio equipo (objetos custom)
-
-Edita **`objetos-custom.js`**, en la raíz del proyecto. Ahí puedes agregar:
-
-| Qué | Para qué |
+| | |
 |---|---|
-| `objects` con `kind: 'light'` | Luces con cono (estrobos, paneles LED…), con o sin geles |
-| `objects` con `kind: 'light360'` | Luces de 360° con color elegible |
-| `objects` con `kind: 'reflector'` / `'diffuser'` | Reflectores y difusores que **sí afectan la luz** |
-| `objects` con `kind: 'object'` | Cualquier objeto sin luz (bancos, tripiés, props) |
-| `lenses` | Lentes con su rango focal (y montura, si quieres) |
-| `gels`, `lightColors` | Geles y colores extra |
-| `camera` | «Mi cámara»: ancho del sensor, factor de recorte y lente por defecto. Acepta cualquier lente |
+| **Armar el set** | Sala a tu medida (2 a 30 m), muebles, fondos y props. Lo que pones sobre una mesa se queda en la mesa y se mueve con ella. |
+| **Iluminar con equipo real** | 124 luces con su potencia, 52 modificadores con su tamaño y montura, y soportes: pie, C-stand, boom, trípode o riel. Te avisa si hace falta un adaptador. |
+| **Ver la luz** | El 3D se afina solo al soltar el mouse: sombras suaves según el tamaño del modificador y rebote en paredes y reflectores. |
+| **Mirar por la cámara** | Encuadre real del sensor y la focal, desenfoque según tu f/ y la exposición que saldría. Se guarda como foto. |
+| **Cuidar el set** | Las cosas topan, caen y se apoyan como en la realidad. Si un boom o un pie se puede volcar, te avisa y estima el contrapeso y los sacos de arena. |
+| **Medir** | Fotómetro estimado: f/ en la cara, cuánto aporta cada luz, proporción principal/relleno y mapa de luz. |
+| **Dirigir a la persona** | 14 personas con cuerpo, peinado y ropa; 27 poses y un esqueleto para hacer las tuyas. |
+| **Planear video** | Hasta 8 cámaras en multivista, monitores en el set y una segunda pantalla para el cliente. No controla cámaras reales. |
+| **Salir con la lista** | Lista de equipo y plan de tomas, listos para imprimir o copiar. |
 
-👉 **Guía paso a paso:** [docs/objetos-custom.md](docs/objetos-custom.md). El ejemplo completo está en [ejemplos/objetos-custom.ejemplo.js](ejemplos/objetos-custom.ejemplo.js).
+![El editor: catálogo, planta y propiedades](docs/img/editor.png)
 
-![Ejemplo con objetos custom](docs/ejemplo-objetos-custom.png)
+### Empezar en un minuto
 
-Si algo está mal escrito, el editor **lo ignora y te avisa** arriba del lienzo qué y por qué.
+1. Abre la [versión en línea](https://jplabdev.github.io/lighting-diagram/) o instala la app.
+2. Elige una plantilla: retrato, producto en mesa o entrevista a dos cámaras.
+3. Arrastra equipo del catálogo al set. Busca por nombre: «AD600», «octa», «silla»…
+4. Con la cámara elegida, pulsa **Ver por esta cámara**.
+5. **Guardar** la deja en este equipo. **Guardar archivo** te da un archivo para respaldar o mandar.
 
-> `objetos-custom.js` es código que corre en tu navegador. Pega solo cosas que entiendas o que vengan de alguien en quien confíes. Los esquemas `.json` que te manden son seguros de abrir: solo traen datos, y todo el texto se escapa antes de dibujarse.
+La primera vez, cinco globos te enseñan dónde está cada cosa. Puedes saltarlos y verlos otra vez en **Ayuda → Ver guía otra vez**.
 
-### Formato del esquema (JSON)
+### Instalar
+
+| Dónde | Cómo |
+|---|---|
+| **Navegador** | Nada que instalar: [ábrelo aquí](https://jplabdev.github.io/lighting-diagram/). Tus esquemas se guardan en tu navegador. |
+| **Windows** | Baja `lighting-diagram_…_x64-setup.exe` de [Releases](https://github.com/jplabdev/lighting-diagram/releases) y ábrelo. Se instala solo para tu usuario. |
+| **Sin internet** | *Code → Download ZIP*, descomprime y abre `index.html` con doble clic. |
+| **En tu red** | `docker compose up -d` y abre `http://localhost:8080`. Solo escucha en tu máquina; para tu red, cambia `127.0.0.1:8080:80` por `8080:80`. |
+
+El instalador de Windows no tiene firma digital, así que SmartScreen puede avisar. Pulsa **Más información → Ejecutar de todas formas**. El 3D necesita WebGL, que casi cualquier equipo tiene; sin él, la planta funciona igual.
+
+### Equipo incluido
+
+![Algunos de los modelos](docs/img/equipo.png)
+
+| Categoría | Cuántos | Ejemplos |
+|---|---|---|
+| Cámaras | 66 | Sony, Canon, Nikon, Fujifilm, Panasonic, OM System, Leica, Sigma, Hasselblad, Ricoh |
+| Lentes | 72 | De cada montura, más Tamron, Sigma, Viltrox, Samyang y TTArtisan |
+| Luces | 124 | Flashes, estrobos y LED de Godox, Profoto, Elinchrom, Broncolor, Aputure, Nanlite, Neewer, Westcott… |
+| Modificadores | 52 | Softbox, octa, strip, parabólico, beauty dish, paraguas, linterna, grid, snoot, fresnel y proyector |
+| Muebles y props | 43 | Mesas, asientos, apple box, plintos, estantes, V-flat, botellas, zapato, reloj… |
+| Video | 42 | Monitores, switchers, transmisores, gimbals, sliders, teleprompter y audio |
+
+Cada equipo tiene su propio modelo 3D. La madera, las telas, el cuero y el papel llevan su textura a tamaño real, y el metal y el vidrio reflejan el set. Las medidas y potencias son **aproximadas**: sirven para planear y reconocer el equipo. Si ves un error, abre un *issue*.
+
+### Personas y poses
+
+![Personas en distintas poses](docs/img/personas.png)
+
+Elige una persona y pulsa **P**: jala manos, pies, codos, rodillas, torso o mirada en el 3D, o ajusta cada articulación en Propiedades. Guarda la pose con nombre y úsala con cualquiera. Son figuras genéricas; no representan a nadie.
+
+### Atajos
+
+| Tecla | Acción |
+|---|---|
+| **V** o **G** · **R** · **H** | Mover · girar · altura |
+| **P** | Esqueleto de la persona |
+| **1** a **4** | Perspectiva · arriba · frente · lado |
+| **Tab** | Después de un clic en el visor: mostrar u ocultar el catálogo. Si no, pasa al siguiente control |
+| Flechas · Supr | Mover · borrar |
+| Ctrl+Z · Ctrl+S | Deshacer · guardar |
+| **Esc** | Cierra el menú, la ventana o la guía; en el celular, el panel. Si no hay nada abierto, suelta la selección |
+| **?** | Lista de atajos |
+| **1** a **8** · Espacio · Enter | En multicámara: previa · corte · fundido |
+
+Los atajos de una tecla no actúan mientras escribes en un campo ni con una ventana abierta. En el celular, los paneles salen desde abajo, dejan ver el set y se cierran con ✕.
+
+### Qué tan exacto es
+
+Es una herramienta para **planear**. El fotómetro y la imagen parten de la potencia publicada, la distancia y el tamaño del modificador, pero no conocen tu equipo ni tu cuarto. Confirma siempre con tu fotómetro o una foto de prueba.
+
+### Privacidad
+
+Sin cuentas, sin servidor y sin rastreo. Tus esquemas no salen de tu equipo. Solo se conecta a GitHub para buscar versiones nuevas, cuando tú lo pides o si activas «Revisar al abrir».
+
+### Agregar tu propio equipo
+
+- **Para ti:** edita `objetos-custom.js`. Luces, reflectores, lentes, geles y objetos, con una [guía paso a paso](docs/objetos-custom.md) y un [ejemplo completo](ejemplos/objetos-custom.ejemplo.js). Es código que corre en tu navegador, así que pega solo lo que entiendas.
+- **Para todos:** agrega un renglón al archivo de su categoría en [`equipo/`](equipo/) y manda un *pull request*. La forma en 3D va en `equipo/formas.js`, las personas en `equipo/personas.js` y las poses en `equipo/poses.js`.
+
+<details>
+<summary><b>Formato del esquema (JSON, versión 2)</b></summary>
 
 ```json
-{ "title": "Retrato", "grid": true, "items": [
-  { "id": 1, "type": "flash", "x": 330, "y": 430, "rot": 72, "s": 1.4,
-    "label": "Godox TT600", "detail": "1/8 · 45°", "beam": true, "len": 300,
-    "model": "godox-tt600", "mod": "softbox", "color": "#6fa8f0" }
+{ "version": 2, "title": "Retrato", "grid": true,
+  "sala": { "ancho": 600, "largo": 800, "alto": 300 },
+  "ajustes": { "iso": 100, "obturador": 125 },
+  "items": [
+    { "id": 1, "type": "strobe", "x": 330, "y": 430, "z": 170, "rot": 72, "tilt": -10, "s": 1.4,
+      "label": "Principal", "detail": "", "beam": true, "len": 300,
+      "model": "godox-ad600pro-ii", "mod": "gen-octa-120", "pasos": -2, "soporte": "boom" }
 ] }
 ```
 
 | Campo | Qué es |
 |---|---|
-| `x`, `y` | Posición dentro del lienzo de 1200×800 |
-| `rot` | Giro, de −180° a 180° |
-| `s` | Tamaño, de 0.5 a 3 |
-| `len` | Alcance del haz, de 80 a 600 |
-| `model` | Cámara o luz del catálogo (`js/equipo.js`). Si falta, se usa la de serie de ese tipo |
-| `lens`, `focal` | Solo la cámara |
-| `mod` | Flash, estrobo y COB: `none` o `softbox`; el flash también `card` |
-| `color` | Gel (flash, estrobo, COB), color del panel LED, del tubo RGB o de una luz de 360° |
+| `sala` | Medidas de la sala en cm |
+| `x`, `y`, `z` | Posición en cm: a lo ancho, a lo largo (planta) y altura |
+| `rot`, `tilt` | Giro en planta (−180° a 180°) e inclinación (−90° a 90°) |
+| `s` | Tamaño de la figura |
+| `model` | Cámara, luz o mueble del catálogo |
+| `lens`, `focal`, `apertura` | Solo la cámara |
+| `mod` | Modificador: `none`, `softbox`, `card` o un id de `equipo/modificadores.js` |
+| `pasos` | Potencia: 0 = toda, −1 = la mitad… hasta −7 (1/128) |
+| `soporte` | `pie`, `cstand`, `boom`, `tripode`, `techo` o `ninguno` |
+| `padre` | Id del mueble sobre el que está apoyado |
+| `persona`, `pose`, `rig`, `estatura`, `piel` | Solo la persona; `rig` son los ángulos de una pose propia |
+| `fuente` | Monitores: `programa` o el id de una cámara |
+| `tomas` | Plan de tomas: `[{ "cam": id, "focal": mm, "nota": "…" }]` |
+
+Los esquemas que te manden son seguros de abrir: solo traen datos y todo el texto se escapa antes de dibujarse.
+
+</details>
 
 ### Contribuir
 
-¿Encontraste un error o quieres un elemento nuevo? Abre un *issue* o un *pull request*. Mantén el editor **sin dependencias** y funcionando con doble clic en `index.html`.
+Los errores, el equipo nuevo y las traducciones son bienvenidos. El programa no tiene dependencias al usarse (three.js va incluido) y debe seguir abriendo con doble clic en `index.html`.
 
-### Licencia
+```bash
+node --test pruebas/               # cálculo, catálogo, modelos, poses y escena 3D, sin GPU
+```
 
-[GPL-3.0](LICENSE) © 2026 [by.jpfloress](https://byjpfloress.com). Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada, también debe ser GPL-3.0 y con su código disponible.
+```bash
+python3 herramientas/navegador.py  # la interfaz en Firefox, con geckodriver
+```
+
+```bash
+node herramientas/uso.mjs          # guía, teclado y celular (390 y 500 px) en Chromium, con Playwright
+```
+
+| Para… | Corre |
+|---|---|
+| Redibujar los íconos tras cambiar equipo, personas o modelos | `herramientas/miniaturas.sh` |
+| Volver a empaquetar three.js | `herramientas/preparar.sh` |
+| La app de escritorio ([Tauri 2](https://tauri.app)) | Está en [`app/`](app/) y se compila en GitHub Actions |
+
+### Licencia y marcas
+
+[GPL-3.0](LICENSE) © 2026 [by.jpfloress](https://byjpfloress.com). Puedes usarlo, estudiarlo, modificarlo y compartirlo; si distribuyes una versión modificada, también debe ser GPL-3.0 y con su código. Las texturas son CC0 ([detalle](texturas/LICENCIA.txt)) three.js es MIT ([licencia](vendor/LICENSE-three.txt)) y pdf.js, para abrir planos en PDF, es Apache-2.0 ([licencia](vendor/LICENSE-pdfjs.txt)).
+
+Las marcas y los nombres de producto son de sus dueños y se usan solo para identificar el equipo. Este proyecto no está afiliado a ellas ni cuenta con su respaldo.
 
 ---
 
 ## English
 
-### What it does
+### What you can do
 
-- **1200×800 canvas** with an optional grid, and the title and date printed on the image.
-- **Built-in items:** camera, flash, strobe, COB LED light, LED panel, softbox, umbrella, beauty dish, RGB tube, reflector, diffuser, window, model, background, furniture and note.
-- **Light behaves like light:**
-  - **Reflector:** a light cone hitting it bounces off (mirror-like, slightly spread), and direct light is blocked behind it.
-  - **Diffuser:** light comes out the other side wider and softer.
-- **Gear catalog by brand** ([js/equipo.js](js/equipo.js)), in the «Modelo» (model) picker:
-  - **26 cameras** from Sony, Canon, Nikon, Fujifilm and Panasonic.
-  - **18 lenses**, filtered by the selected camera's mount.
-  - **41 lights** from Godox, Profoto, Aputure/Amaran, Nanlite and Ulanzi. Picking a light of another type (say, flash to strobe or tube) changes the item's shape and beam.
-  - These are **approximate reference values** (sensor width, focal range, light type). If you spot a mistake, open an issue or a PR.
-- **Camera with real lenses:** the cone is the lens's **horizontal angle of view** at the chosen focal length, using each camera's sensor width. You can add your own camera and lenses.
-- **Flash, strobe and COB light:**
-  - **Modifiers:** bare or mounted softbox; the flash also takes a bounce card.
-  - **Gels:** CTO, ½ CTO, CTB, ½ CTB, colors or any custom color (the LED panel takes a color).
-- **RGB tube:** any color on the color wheel (2500K, 5600K, 9000K and RGB presets). It lights forward in a fan of about 190°.
-- **Editing:** drag with finger or mouse, rotate, resize, beam reach, name and detail (power, angle, distance), duplicate, delete and undo.
-- **Shortcuts:**
+| | |
+|---|---|
+| **Build the set** | A room of any size (2 to 30 m), furniture, backdrops and props. What you put on a table stays on the table and moves with it. |
+| **Light it with real gear** | 124 lights with their power, 52 modifiers with their size and mount, and supports: stand, C-stand, boom, tripod or ceiling rail. It warns you when you need an adapter. |
+| **See the light** | The 3D view refines itself when you let go of the mouse: soft shadows based on modifier size, and bounce from walls and reflectors. |
+| **Look through the camera** | Real framing for the sensor and focal length, blur for your f-stop, and the exposure you would get. Save it as a picture. |
+| **Keep the set safe** | Things collide, fall and rest like they do in real life. If a boom or stand could tip over, it warns you and estimates the counterweight and sandbags. |
+| **Meter** | Estimated light meter: f-stop at the face, how much each light adds, key/fill ratio and a light map. |
+| **Direct the person** | 14 people with their own body, hair and clothes; 27 poses, and a skeleton to make your own. |
+| **Plan video** | Up to 8 cameras in multiview, on-set monitors and a second screen for the client. It does not control real cameras. |
+| **Leave with the list** | Gear list and shot list, ready to print or copy. |
 
-  | Key | Action |
-  |---|---|
-  | Arrows | Move (hold Shift for bigger steps) |
-  | Del | Delete |
-  | Ctrl+Z | Undo |
-  | Ctrl+S | Save |
+> The interface is in Spanish for now. Translations are welcome.
 
-- **My diagrams:** saved in your browser, where you can open, duplicate or delete them.
-- **Files:** export a **2400×1600 PNG** on white, and save or open **JSON files**.
-- **Light or dark mode**, following your system. The paper is always white.
-- **No install, no accounts, no internet and no tracking.** It is a single HTML page with plain JavaScript and no dependencies.
+### Start in a minute
 
-> The user interface is in Spanish for now. Translations are welcome.
+1. Open the [online version](https://jplabdev.github.io/lighting-diagram/) or install the app.
+2. Pick a template: portrait, tabletop product or two-camera interview.
+3. Drag gear from the catalog into the set. Search by name: "AD600", "octa"…
+4. With a camera selected, press **Ver por esta cámara** (look through this camera).
+5. **Guardar** keeps it on this machine. **Guardar archivo** gives you a file to back up or share.
+
+The first time, five tips show you where everything is. Skip them, or see them again in **Ayuda → Ver guía otra vez** (Help → show the tour again).
+
+### Shortcuts
+
+**V**/**G**, **R**, **H** move, rotate and raise · **P** skeleton · **1**–**4** perspective, top, front, side · **Tab** after a click in the viewer hides or shows the catalog · arrows and **Delete** move and remove · **Ctrl+Z**/**Ctrl+S** undo and save · **Esc** closes menus, windows, the tour and, on phones, the panel · **?** lists every shortcut. Single-key shortcuts do nothing while you type in a field or have a window open.
 
 ### Install
 
-**Nothing to install:** open <https://jplabdev.github.io/lighting-diagram/> on your computer, phone or tablet. Your diagrams are saved in your own browser and are never uploaded. If you prefer a local copy:
-
-**Option 1. Download and open (easiest)**
-1. On GitHub, click **Code → Download ZIP** and unzip it.
-2. Double-click `index.html`. It works offline in Chrome, Edge, Firefox and Safari.
-
-**Option 2. With git**
-```bash
-git clone https://github.com/jplabdev/lighting-diagram.git
-```
-Then open `lighting-diagram/index.html`. To update, run `git pull` inside the folder.
-
-**Option 3. As a page on your network (to use it from your phone or tablet)**
-
-With Docker:
-```bash
-docker compose up -d
-```
-Open `http://localhost:8080`. The included `compose.yml` only listens on your own machine. To reach it from other devices on your network, change `127.0.0.1:8080:80` to `8080:80`.
-
-Any static file server works too (nginx, Caddy, Apache, GitHub Pages…). Nothing runs on the server side.
-
-### Where your diagrams live
-
-- **"Guardar"** (Save) stores them in your browser (`localStorage`). Clearing browser data, or switching browser or device, means they won't be there.
-- **"Guardar archivo"** (Save file) downloads a `.json` you can back up, share, or open elsewhere with **"Abrir archivo"** (Open file).
-- **"Exportar PNG"** (Export PNG) downloads the image for your client.
-
-### Add your own gear (custom objects)
-
-Edit **`objetos-custom.js`** in the project root. You can add:
-
-| What | For |
+| Where | How |
 |---|---|
-| `objects` with `kind: 'light'` | Cone lights (strobes, LED panels…), with or without gels |
-| `objects` with `kind: 'light360'` | 360° lights with a selectable color |
-| `objects` with `kind: 'reflector'` / `'diffuser'` | Reflectors and diffusers that **actually affect light** |
-| `objects` with `kind: 'object'` | Any object without light (stools, stands, props) |
-| `lenses` | Lenses with their focal range (and mount, optionally) |
-| `gels`, `lightColors` | Extra gels and colors |
-| `camera` | «My camera»: sensor width, crop factor and default lens. Takes any lens |
+| **Browser** | Nothing to install: [open it here](https://jplabdev.github.io/lighting-diagram/). Diagrams are stored in your browser. |
+| **Windows** | Get `lighting-diagram_…_x64-setup.exe` from [Releases](https://github.com/jplabdev/lighting-diagram/releases) and open it. It installs for your user only. |
+| **Offline** | *Code → Download ZIP*, unzip and double-click `index.html`. |
+| **On your network** | `docker compose up -d`, then open `http://localhost:8080`. It only listens on your machine; change `127.0.0.1:8080:80` to `8080:80` for your network. |
 
-👉 **Step-by-step guide:** [docs/custom-objects.md](docs/custom-objects.md). The full example is in [ejemplos/objetos-custom.ejemplo.js](ejemplos/objetos-custom.ejemplo.js).
+The Windows installer is not code-signed, so SmartScreen may warn you. Press **More info → Run anyway**. The 3D view needs WebGL, which almost any machine has; without it, the floor plan still works.
 
-If something is wrong, the editor **skips it and tells you** what and why, above the canvas.
+### Gear included
 
-> `objetos-custom.js` is code that runs in your browser. Only paste things you understand or that come from someone you trust. Diagram `.json` files from others are safe to open: they only carry data, and all text is escaped before drawing.
+66 cameras, 72 lenses, 124 lights, 52 modifiers, 43 pieces of furniture and props, and 42 video items, each with its own 3D model. Wood, fabric, leather and paper carry their texture at real scale, and metal and glass reflect the set. Sizes and power ratings are **approximate**: good enough to plan and to recognize the gear. If you spot a mistake, open an issue.
+
+### People and poses
+
+Select a person and press **P**: pull the hands, feet, elbows, knees, torso or gaze in 3D, or adjust each joint in the properties panel. Name the pose and reuse it on anyone. They are generic figures and don't depict anyone.
+
+### How accurate is it
+
+It's a **planning** tool. The meter and the image start from published power, distance and modifier size, but they don't know your gear or your room. Always confirm with your meter or a test shot.
+
+### Privacy
+
+No accounts, no server, no tracking. Your diagrams never leave your machine. It only connects to GitHub to look for new versions, when you ask or if you turn on «Revisar al abrir» (check on start).
+
+### Add your own gear
+
+- **For yourself:** edit `objetos-custom.js`. Lights, reflectors, lenses, gels and objects, with a [step-by-step guide](docs/custom-objects.md) and a [full example](ejemplos/objetos-custom.ejemplo.js). It's code that runs in your browser, so only paste what you understand.
+- **For everyone:** add a row to its category file in [`equipo/`](equipo/) and send a pull request. The 3D shape goes in `equipo/formas.js`, people in `equipo/personas.js` and poses in `equipo/poses.js`.
 
 ### Contributing
 
-Found a bug or want a new item? Open an issue or a pull request. Please keep the editor **dependency-free** and working by double-clicking `index.html`.
+Bug reports, new gear and translations are welcome. There are no runtime dependencies (three.js is bundled), and it must keep opening with a double click on `index.html`. Run `node --test pruebas/`, `python3 herramientas/navegador.py` and `node herramientas/uso.mjs` before sending changes. The file format is documented [above](#español), in Spanish.
 
-### License
+### License and trademarks
 
-[GPL-3.0](LICENSE) © 2026 [by.jpfloress](https://byjpfloress.com). You may use, study, modify and share it. If you distribute a modified version, it must also be GPL-3.0 with its source code available.
+[GPL-3.0](LICENSE) © 2026 [by.jpfloress](https://byjpfloress.com). You may use, study, modify and share it; if you distribute a modified version, it must also be GPL-3.0 and include its source. Textures are CC0 ([details](texturas/LICENCIA.txt)), three.js is MIT ([license](vendor/LICENSE-three.txt)) and pdf.js, used to open floor plans in PDF, is Apache-2.0 ([license](vendor/LICENSE-pdfjs.txt)).
+
+Brand and product names belong to their owners and are used only to identify the gear. This project is not affiliated with or endorsed by them.

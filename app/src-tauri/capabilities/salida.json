@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "salida",
+  "description": "La otra pantalla solo muestra: recibe el esquema por BroadcastChannel y no guarda, no abre archivos ni enlaces.",
+  "windows": ["salida"],
+  "permissions": ["core:default"]
+}

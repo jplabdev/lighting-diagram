@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "linux",
+  "description": "Linux sin carpeta Documentos configurada (xdg-user-dirs): la copia de cada «Guardar» va a lighting-diagram en la carpeta personal.",
+  "platforms": ["linux"],
+  "windows": ["main"],
+  "permissions": [
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$HOME/lighting-diagram" }, { "path": "$HOME/lighting-diagram/**" }]
+    }
+  ]
+}

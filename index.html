@@ -3,103 +3,517 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>Esquemas de luz · lighting-diagram</title>
 <meta name="description" content="Editor libre de esquemas de iluminación para fotografía. Funciona en el navegador, sin instalar nada.">
 <link rel="icon" href="docs/icono.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/app.css">
 <!-- Tus objetos, lentes y geles. Se carga ANTES del editor. Ver docs/objetos-custom.md -->
 <script src="js/equipo.js"></script>
+<!-- Catálogo por categoría (ver js/equipo.js). Para sumar equipo, agrega filas o un archivo nuevo aquí. -->
+<script src="equipo/camaras.js"></script>
+<script src="equipo/lentes.js"></script>
+<script src="equipo/flashes.js"></script>
+<script src="equipo/estrobos.js"></script>
+<script src="equipo/fichas.js"></script>
+<script src="equipo/led.js"></script>
+<script src="equipo/modificadores.js"></script>
+<script src="equipo/muebles.js"></script>
+<script src="equipo/video.js"></script>
+<script src="equipo/formas.js"></script>
+<script src="equipo/personas.js"></script>
+<script src="equipo/poses.js"></script>
+<script src="js/nucleo/modelo.js"></script>
+<script src="js/nucleo/apilado.js"></script>
+<script src="js/nucleo/fisica.js"></script>
+<script src="js/nucleo/fotometria.js"></script>
+<script src="js/nucleo/optica.js"></script>
+<script src="js/nucleo/pose.js"></script>
+<script src="js/nucleo/versiones.js"></script>
+<script src="js/nucleo/pdf.js"></script>
+<script src="js/nucleo/compartir.js"></script>
+<script src="js/nucleo/qr.js"></script>
+<script src="js/nucleo/sol.js"></script>
+<script src="js/nucleo/exif.js"></script>
+<script src="js/nucleo/zonas.js"></script>
+<script src="js/nucleo/cabeza.js"></script>
+<script src="js/nucleo/rebote.js"></script>
+<script src="js/plano-pdf.js"></script>
+<script src="js/nucleo/variantes.js"></script>
+<script src="js/ficha.js"></script>
+<script src="js/vista3d/modelos.js"></script>
+<script src="js/vista3d/camaras.js"></script>
+<script src="js/vista3d/persona.js"></script>
+<script src="js/vista3d/realista.js"></script>
+<script src="js/vista3d/escena.js"></script>
+<script src="js/nativo.js"></script>
+<script src="js/gratis.js"></script>
+<script src="js/version.js"></script>
+<script src="js/iconos.js"></script>
+<script src="iconos/equipo.js"></script>
+<script src="js/ui.js" defer></script>
+<script src="js/plantillas.js"></script>
 <script src="objetos-custom.js"></script>
 <script src="js/editor.js" defer></script>
+<script src="js/guia.js" defer></script>
 </head>
-<body>
-<header class="cabecera">
-  <p class="marca">lighting<em>-diagram</em><small>Esquemas de luz</small></p>
-</header>
-
-<main class="esq" id="esq">
-  <div class="esq-barra">
-    <input id="title" class="esq-titulo" type="text" maxlength="60" aria-label="Título del esquema" placeholder="Título del esquema" autocomplete="off">
-    <div class="botones esq-acciones">
-      <button class="boton primario" id="b-guardar" type="button" title="Ctrl+S">Guardar</button>
-      <button class="boton" id="b-png" type="button">Exportar PNG</button>
-      <button class="boton" id="b-archivo" type="button">Guardar archivo</button>
-      <label class="boton">Abrir archivo<input id="file" type="file" accept=".json,application/json"></label>
-      <button class="boton" id="b-undo" type="button" title="Ctrl+Z">Deshacer</button>
-      <button class="boton" id="b-new" type="button">Nuevo</button>
-      <button class="boton" id="b-ejemplo" type="button">Ejemplo</button>
-    </div>
+<body class="app-cuerpo">
+<div class="app" id="esq">
+  <!-- Barra de menús (como en Lightroom / Photoshop) -->
+  <header class="barra-menu">
+    <button type="button" class="marca" id="b-marca" title="Pantalla de inicio"><span class="marca-logo" data-icono="bombilla"></span>lighting<em>-diagram</em></button>
+    <nav class="menus" aria-label="Menú">
+      <details class="menu" id="menu">
+        <summary>Archivo</summary>
+        <div class="menu-lista">
+          <button type="button" id="b-inicio"><span data-icono="inicio"></span>Inicio…</button>
+          <button type="button" id="b-new"><span data-icono="nuevo"></span>Nuevo<kbd></kbd></button>
+          <button type="button" id="b-ejemplo"><span data-icono="capas"></span>Abrir el ejemplo</button>
+          <button type="button" id="b-biblio"><span data-icono="lista"></span>Mis esquemas…</button>
+          <hr>
+          <button type="button" id="b-guardar"><span data-icono="guardar"></span>Guardar<kbd>Ctrl S</kbd></button>
+          <button type="button" id="b-archivo"><span data-icono="guardar"></span>Guardar archivo…</button>
+          <button type="button" id="b-versiones"><span data-icono="deshacer"></span>Versiones anteriores…</button>
+          <label><span data-icono="abrir"></span>Abrir archivo…<input id="file" type="file" accept=".ldiagram,.json,application/json"></label>
+          <hr>
+          <button type="button" id="b-png"><span data-icono="exportar"></span>Exportar planta (PNG)</button>
+          <button type="button" id="b-foto"><span data-icono="camara"></span>Guardar foto del 3D (PNG)</button>
+          <button type="button" id="b-compartir"><span data-icono="pantalla"></span>Compartir para ver…</button>
+          <button type="button" id="b-ficha-pdf"><span data-icono="exportar"></span>Ficha para el set (PDF)</button>
+          <button type="button" id="b-ficha-png"><span data-icono="exportar"></span>Ficha para el set (PNG)</button>
+          <button type="button" id="b-lista"><span data-icono="lista"></span>Lista de equipo</button>
+          <hr>
+          <button type="button" id="b-actualizar"><span data-icono="actualizar"></span>Buscar actualizaciones…</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Editar</summary>
+        <div class="menu-lista">
+          <button type="button" id="b-undo"><span data-icono="deshacer"></span>Deshacer<kbd>Ctrl Z</kbd></button>
+          <hr>
+          <button type="button" data-clic="b-dup"><span data-icono="duplicar"></span>Duplicar</button>
+          <button type="button" data-clic="b-del"><span data-icono="borrar"></span>Eliminar<kbd>Supr</kbd></button>
+          <button type="button" data-clic="b-piso"><span data-icono="altura"></span>Bajar al piso</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Vista</summary>
+        <div class="menu-lista">
+          <button type="button" data-modulo-menu="3d"><span data-icono="cubo"></span>3D</button>
+          <button type="button" data-modulo-menu="2d"><span data-icono="planta"></span>Planta</button>
+          <button type="button" data-modulo-menu="ambas"><span data-icono="dividida"></span>Dividida</button>
+          <hr>
+          <button type="button" data-camara="perspectiva"><span data-icono="cubo"></span>Perspectiva<kbd>1</kbd></button>
+          <button type="button" data-camara="arriba"><span data-icono="planta"></span>Desde arriba<kbd>2</kbd></button>
+          <button type="button" data-camara="frente"><span data-icono="pantalla"></span>De frente<kbd>3</kbd></button>
+          <button type="button" data-camara="lado"><span data-icono="dividida"></span>De lado<kbd>4</kbd></button>
+          <button type="button" id="b-centrar"><span data-icono="centrar"></span>Ver todo el set</button>
+          <hr>
+          <label class="menu-casilla"><input type="checkbox" id="grid"> Cuadrícula de la planta</label>
+          <label class="menu-casilla"><input type="checkbox" id="mapa"> Mapa de luz</label>
+          <label class="menu-casilla"><input type="checkbox" id="f-fisica" checked> Física (choques, gravedad y avisos)</label>
+          <button type="button" id="b-ajustar" hidden><span data-icono="centrar"></span>Ajustar planta</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Ventana</summary>
+        <div class="menu-lista">
+          <button type="button" id="t-izq" aria-expanded="true"><span data-icono="panel_izq"></span>Catálogo<kbd>Tab</kbd></button>
+          <button type="button" id="t-der" aria-expanded="true"><span data-icono="panel_der"></span>Propiedades</button>
+          <button type="button" id="t-tira" aria-expanded="true"><span data-icono="panel_abajo"></span>Plan de tomas</button>
+          <hr>
+          <button type="button" id="b-salida"><span data-icono="pantalla"></span>Otra pantalla…</button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Ayuda</summary>
+        <div class="menu-lista">
+          <button type="button" id="b-guia"><span data-icono="info"></span>Ver guía otra vez</button>
+          <button type="button" id="b-atajos"><span data-icono="info"></span>Atajos de teclado<kbd>?</kbd></button>
+          <button type="button" id="b-diag"><span data-icono="info"></span>Probar este equipo…</button>
+          <p class="menu-pie"><a href="https://github.com/jplabdev/lighting-diagram">lighting-diagram</a> · GPL-3.0 · <a href="https://byjpfloress.com">by.jpfloress</a></p>
+        </div>
+      </details>
+    </nav>
+    <input id="title" class="doc-titulo" type="text" maxlength="60" aria-label="Título del esquema" placeholder="Esquema sin título" autocomplete="off">
     <p class="esq-estado" id="estado" aria-live="polite"></p>
+    <!-- Módulos, como Biblioteca · Revelar en Lightroom -->
+    <nav class="modulos" aria-label="Módulo">
+      <button type="button" data-vista="2d" aria-pressed="false">Planta</button>
+      <button type="button" data-vista="3d" aria-pressed="true">3D</button>
+      <button type="button" data-vista="ambas" aria-pressed="false">Dividida</button>
+      <button type="button" id="b-multi" aria-pressed="false" aria-label="Multicámara" title="Multivista con programa y previa (1–8, Espacio, Enter)"><span class="multi-largo">Multicámara</span><span class="multi-corto">Multi</span></button>
+    </nav>
+  </header>
+
+  <!-- Barra de opciones (cambia con lo que haces, como en Photoshop) -->
+  <div class="barra-opciones" role="toolbar" aria-label="Opciones">
+    <span class="op-grupo solo2d" role="group" aria-label="Planta">
+      <span class="op-titulo">Planta</span>
+      <button type="button" data-clic="b-ajustar" title="Ver toda la sala"><span data-icono="centrar"></span>Ajustar</button>
+      <button type="button" data-alternar="grid" title="Cuadrícula"><span data-icono="rejilla"></span>Cuadrícula</button>
+      <button type="button" data-alternar="mapa" title="Mapa de luz a la altura de la cara"><span data-icono="mapa"></span>Mapa de luz</button>
+    </span>
+    <span class="op-grupo solo3d" role="group" aria-label="Punto de vista">
+      <span class="op-titulo">Vista</span>
+      <button type="button" data-camara="perspectiva" title="Perspectiva (1)">Persp.</button>
+      <button type="button" data-camara="arriba" title="Desde arriba (2)">Arriba</button>
+      <button type="button" data-camara="frente" title="De frente (3)">Frente</button>
+      <button type="button" data-camara="lado" title="De lado (4)">Lado</button>
+    </span>
+    <span class="op-grupo solo3d">
+      <button type="button" id="b-luz3d" title="Luces del esquema (con sombras) o luz pareja para acomodar"><span data-icono="sol"></span>Luz: del set</button>
+      <button type="button" id="b-etiquetas" aria-pressed="true" title="Nombres sobre cada elemento"><span data-icono="etiqueta"></span>Etiquetas</button>
+      <select id="f-humo" aria-label="Humo" title="Humo o haze: haces de luz visibles"><option value="0">Sin humo</option><option value="0.3">Humo ligero</option><option value="0.6">Humo medio</option><option value="1">Humo denso</option></select>
+      <select id="f-calidad" aria-label="Calidad 3D"><option value="auto">Calidad auto</option><option value="alta">Calidad alta</option><option value="baja">Calidad baja</option></select>
+    </span>
+    <span class="op-grupo solo3d">
+      <button type="button" id="b-salircam" hidden><span data-icono="cerrar"></span>Salir de la cámara</button>
+      <button type="button" id="b-zonas" aria-pressed="false" hidden title="Rojo: saldría quemado · azul: negro sin detalle · histograma de la toma"><span data-icono="mapa"></span>Zonas</button>
+      <select id="f-guia" aria-label="Guías de encuadre" hidden><option value="tercios">Tercios</option><option value="centro">Centro</option><option value="4:5">Recorte 4:5</option><option value="1:1">Recorte 1:1</option><option value="16:9">Recorte 16:9</option><option value="ninguna">Sin guías</option></select>
+      <span id="w-switcher" class="op-grupo" hidden><button type="button" id="b-corte" title="Espacio"><span data-icono="corte"></span>Corte</button><button type="button" id="b-fundido" title="Enter"><span data-icono="fundido"></span>Fundido</button><select id="f-fundido" aria-label="Duración del fundido"><option value="0.5">0,5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option></select></span>
+    </span>
+    <span class="op-grupo" role="group" aria-label="Variantes de la luz">
+      <span class="op-titulo">Luz</span>
+      <select id="f-variante" aria-label="Variante de la luz"><option value="0">Variante A</option></select>
+      <button type="button" id="b-var-nueva" title="Otra variante de la luz, copia de esta (lo demás del set se comparte)"><span data-icono="mas"></span>Variante</button>
+      <button type="button" id="b-var-comparar" title="Ver las variantes lado a lado" disabled>Comparar</button>
+    </span>
+    <span class="op-grupo op-derecha">
+      <span class="op-titulo">Otra pantalla</span>
+      <select id="f-salida" aria-label="Qué muestra la otra pantalla"><option value="programa">Programa</option><option value="multi">Multivista</option><option value="planta">Planta</option></select>
+    </span>
   </div>
 
+  <div class="banda-ver" id="banda-ver" role="status" hidden>
+    <span><strong>Solo para ver.</strong> Puedes mirar la planta y el 3D y cambiar de vista, pero no mover ni cambiar nada.</span>
+    <button type="button" class="boton chico" id="banda-ver-copia">Guardar una copia para editar</button>
+    <button type="button" class="boton chico" id="banda-ver-salir">Volver a editar</button>
+  </div>
   <div class="aviso" id="avisos-custom" role="alert" hidden>
     <strong>Revisa objetos-custom.js</strong> — esto se ignoró:
     <ul></ul>
   </div>
 
-  <div class="esq-trabajo">
-    <section>
-      <div class="esq-papel"><svg id="svg" viewBox="0 0 1200 800" role="img" aria-label="Lienzo del esquema de iluminación"></svg></div>
-      <div class="esq-pie">
-        <label class="casilla"><input type="checkbox" id="grid"> Cuadrícula</label>
-        <span>Arrastra para mover. Teclado: flechas mueven (Mayús = más), Supr borra, Ctrl+Z deshace, Ctrl+S guarda.</span>
-      </div>
-    </section>
+  <!-- Herramientas -->
+  <nav class="herramientas-v" id="herr" aria-label="Herramientas">
+    <button type="button" data-herr="mover" aria-pressed="true" title="Mover (V o G)"><span data-icono="mover"></span></button>
+    <button type="button" data-herr="girar" aria-pressed="false" title="Girar (R)"><span data-icono="girar"></span></button>
+    <button type="button" data-herr="altura" aria-pressed="false" title="Altura (H)"><span data-icono="altura"></span></button>
+    <button type="button" id="b-rig-herr" data-clic="b-rig" aria-pressed="false" title="Esqueleto de la persona elegida (P)"><span data-icono="esqueleto"></span></button>
+    <span class="sep"></span>
+    <button type="button" data-camara="arriba" title="Ver desde arriba (2)"><span data-icono="planta"></span></button>
+    <button type="button" data-clic="b-centrar" title="Ver todo el set"><span data-icono="centrar"></span></button>
+    <span class="sep"></span>
+    <button type="button" data-alternar="mapa" title="Mapa de luz"><span data-icono="mapa"></span></button>
+    <button type="button" data-alternar="grid" title="Cuadrícula"><span data-icono="rejilla"></span></button>
+    <span class="relleno"></span>
+    <button type="button" data-clic="t-izq" title="Mostrar u ocultar el catálogo (Tab)"><span data-icono="panel_izq"></span></button>
+    <button type="button" data-clic="t-der" title="Mostrar u ocultar las propiedades"><span data-icono="panel_der"></span></button>
+  </nav>
 
-    <aside class="esq-lado">
-      <section class="tarjeta">
-        <h2>Agregar</h2>
-        <div id="palette" class="esq-paleta"></div>
-      </section>
+  <!-- Catálogo -->
+  <aside class="app-izq panel" id="panel-izq" aria-label="Catálogo">
+    <div class="panel-cab"><span>Catálogo</span><button type="button" class="panel-cerrar" data-clic="t-izq" aria-label="Cerrar el catálogo" title="Cerrar (Esc)">✕</button></div>
+    <div class="buscador"><span data-icono="buscar"></span><input id="buscar" type="search" placeholder="Buscar: AD600, A7 IV, octa, mesa…" autocomplete="off" spellcheck="false" aria-label="Buscar en el catálogo"></div>
+    <nav class="cat-tabs" id="cat-tabs" role="tablist" aria-label="Categorías"></nav>
+    <div class="cat-filtros" id="cat-filtros"></div>
+    <p class="cat-contexto" id="cat-contexto" hidden></p>
+    <ul class="cat-lista" id="cat-lista" aria-live="polite"></ul>
+    <div hidden><ul id="resultados"></ul><div id="mio"><div id="mio-lista"></div></div><div id="palette"></div></div>
+  </aside>
 
-      <section class="tarjeta">
-        <h2>Elemento</h2>
-        <p class="sub" id="empty">Toca un elemento del lienzo para editarlo.</p>
-        <div class="esq-campos" id="fields" hidden>
-          <label id="w-modelo" hidden>Modelo<select id="f-model"></select></label>
-          <label><span id="l-label">Nombre</span><input type="text" id="f-label" maxlength="40" autocomplete="off"></label>
-          <label id="w-detail">Detalle<input type="text" id="f-detail" maxlength="48" placeholder="1/8 · 45° · 1.5 m" autocomplete="off"></label>
-          <div id="w-rot" class="esq-campos">
-            <label>Girar <output id="o-rot"></output><input type="range" id="f-rot" min="-180" max="180" step="1"></label>
-            <div class="esq-dos"><button class="boton" id="rot-m" type="button">−15°</button><button class="boton" id="rot-p" type="button">+15°</button></div>
+  <!-- Visor -->
+  <main class="app-centro" data-vista="3d">
+    <div class="esq-lienzos" id="lienzos" data-vista="3d" tabindex="0" aria-label="Visor del esquema">
+      <div class="esq-papel" id="papel"><svg id="svg" viewBox="0 0 1200 800" role="img" aria-label="Planta del esquema de iluminación"></svg></div>
+      <div class="esq-3d" id="v3d" hidden><p class="esq-3d-msg" id="v3d-msg" hidden></p></div>
+    </div>
+  </main>
+
+  <!-- Propiedades, fotómetro y esquemas: secciones plegables -->
+  <aside class="app-der panel" id="panel-der" aria-label="Propiedades">
+    <div class="panel-cab panel-cab-movil"><span>Propiedades, fotómetro y esquemas</span><button type="button" class="panel-cerrar" data-clic="t-der" aria-label="Cerrar las propiedades" title="Cerrar (Esc)">✕</button></div>
+    <details class="seccion" data-panel="elemento" open>
+      <summary>Propiedades</summary>
+      <div class="seccion-cuerpo">
+        <p class="vacio" id="empty"><span data-icono="mover"></span>Elige un elemento en el visor para editarlo. Arrástralo para moverlo.</p>
+        <div id="fields" hidden>
+          <div class="prop-cab">
+            <div class="prop-mini" id="prop-mini" hidden></div>
+            <label id="w-modelo" hidden><span class="rot">Modelo</span><select id="f-model"></select></label>
+            <p class="ayuda ficha" id="o-ficha" hidden></p>
+            <button class="boton-ico" id="b-fav" type="button" aria-pressed="false" hidden title="Agregar a «Mi equipo»">☆ Agregar a «Mi equipo»</button>
           </div>
-          <label id="w-scale">Tamaño <output id="o-scale"></output><input type="range" id="f-scale" min="0.5" max="3" step="0.05"></label>
-          <label id="w-mod-flash" hidden>Modificador<select id="f-mod">
-            <option value="none">Sin modificador (luz directa)</option>
-            <option value="softbox">Softbox 60 cm</option>
-            <option value="card" id="o-card">Tarjeta de rebote</option>
-          </select></label>
-          <div id="w-lente" class="esq-campos" hidden>
-            <label>Lente<select id="f-lens"></select></label>
-            <label id="w-focal">Distancia focal <output id="o-focal"></output><input type="range" id="f-focal" min="28" max="200" step="1"></label>
+          <div class="sub">
+            <h3>Básico</h3>
+            <label class="fila-texto"><span class="rot" id="l-label">Nombre</span><input type="text" id="f-label" maxlength="40" autocomplete="off"></label>
+            <label class="fila-texto" id="w-detail"><span class="rot">Detalle</span><input type="text" id="f-detail" maxlength="48" placeholder="1/8 · 45° · 1.5 m" autocomplete="off"></label>
+            <label class="fila" id="w-scale">Tamaño <output id="o-scale"></output><input type="range" id="f-scale" min="0.5" max="3" step="0.05"></label>
+            <p class="ayuda" id="o-medidas" hidden></p>
+          </div>
+          <div class="sub">
+            <h3>Posición</h3>
+            <div id="w-rot">
+              <label class="fila">Girar <output id="o-rot"></output><input type="range" id="f-rot" min="-180" max="180" step="1"></label>
+              <div class="pasos"><button type="button" id="rot-m">−15°</button><button type="button" id="rot-p">+15°</button></div>
+            </div>
+            <label class="fila" id="w-z">Altura <output id="o-z"></output><input type="range" id="f-z" min="0" max="300" step="5"></label>
+            <label class="fila" id="w-tilt">Inclinación <output id="o-tilt"></output><input type="range" id="f-tilt" min="-90" max="90" step="1"></label>
+            <label class="fila" id="w-giro" hidden>Giro de la cabeza <output id="o-giro"></output><input type="range" id="f-giro" min="-180" max="150" step="1"></label>
+            <p class="ayuda" id="o-giro-ayuda" hidden></p>
+            <p class="ayuda rebote" id="o-rebote" role="status" hidden></p>
+            <label class="fila-texto" id="w-soporte" hidden><span class="rot">Soporte</span><select id="f-soporte"><option value="pie">Pie de luz</option><option value="cstand">C-stand con brazo</option><option value="boom">Boom</option><option value="tripode">Trípode</option><option value="techo">Riel de techo</option><option value="ninguno">Sin soporte (en mano)</option></select></label>
+            <p class="ayuda firme" id="o-firme" role="status" hidden></p>
+            <button class="boton-sec" id="b-piso" type="button" hidden>Bajar al piso</button>
+          </div>
+          <div class="sub">
+            <h3>Luz</h3>
+            <label class="fila" id="w-pot" hidden>Potencia <output id="o-pot"></output><input type="range" id="f-pot" min="-7" max="0" step="0.3333333333"></label>
+            <label class="fila-texto" id="w-mod-flash" hidden><span class="rot">Modificador</span><select id="f-mod"></select></label>
+            <div id="w-color" hidden>
+              <label class="fila-texto"><span class="rot" id="l-color">Color</span><input type="color" id="f-color"></label>
+              <div class="esq-colores" id="colores" role="group" aria-label="Colores rápidos"></div>
+            </div>
+            <p class="ayuda" id="ayuda-mod" hidden></p>
+            <div id="w-beam">
+              <label class="casilla"><input type="checkbox" id="f-beam"> Mostrar haz de luz</label>
+              <label class="fila" id="w-len">Alcance <output id="o-len"></output><input type="range" id="f-len" min="80" max="600" step="10"></label>
+            </div>
+          </div>
+          <div class="sub" id="w-lente" hidden>
+            <h3>Óptica</h3>
+            <label class="fila-texto"><span class="rot">Lente</span><select id="f-lens"></select></label>
+            <label class="fila" id="w-focal">Focal <output id="o-focal"></output><input type="range" id="f-focal" min="28" max="200" step="1"></label>
+            <label class="fila-texto"><span class="rot">Apertura</span><select id="f-apertura"></select></label>
             <p class="ayuda" id="o-vision"></p>
+            <p class="ayuda" id="o-pdc" hidden></p>
+            <button class="boton-sec" id="b-vercam" type="button"><span data-icono="camara"></span>Ver por esta cámara</button>
           </div>
-          <div id="w-color" class="esq-campos" hidden>
-            <label><span id="l-color">Color de la luz</span><input type="color" id="f-color"></label>
-            <div class="esq-colores" id="colores" role="group" aria-label="Colores rápidos"></div>
+          <div class="sub">
+            <h3>Modelo</h3>
+            <label class="fila-texto" id="w-persona" hidden><span class="rot">Persona</span><select id="f-persona"></select></label>
+            <label class="fila-texto" id="w-pose" hidden><span class="rot">Pose</span><select id="f-pose"></select></label>
+            <label class="fila" id="w-estatura" hidden>Estatura <output id="o-estatura"></output><input type="range" id="f-estatura" min="80" max="210" step="1"></label>
+            <label class="fila-texto" id="w-piel" hidden><span class="rot">Tono</span><select id="f-piel"><option value="">El de la persona</option><option value="claro">Claro</option><option value="medio">Medio</option><option value="oscuro">Oscuro</option></select></label>
+            <div class="rig" id="w-rig" hidden>
+              <button class="boton-sec" id="b-rig" type="button" aria-pressed="false" title="Jala manos, pies, codos, rodillas, torso y cabeza en el 3D (P)"><span data-icono="esqueleto"></span>Editar esqueleto</button>
+              <div id="rig-panel" hidden>
+                <label class="fila-texto"><span class="rot">Parte</span><select id="f-art"></select></label>
+                <div id="rig-controles"></div>
+                <div class="pasos"><button type="button" id="rig-espejo" title="Cambia izquierda por derecha">Espejo</button><button type="button" id="rig-copiar" title="Pasa esta parte al otro lado">Copiar al otro lado</button></div>
+                <div class="pasos"><button type="button" id="rig-parte" title="Regresa esta parte a la pose elegida">Restablecer parte</button><button type="button" id="rig-todo" title="Regresa todo a la pose elegida">Restablecer todo</button></div>
+                <div class="rig-guardar"><input type="text" id="f-pose-nombre" maxlength="40" placeholder="Nombre de la pose" aria-label="Nombre de la pose" autocomplete="off"><button type="button" class="boton-sec" id="rig-guardar">Guardar</button></div>
+                <button type="button" class="boton-sec peligro" id="rig-borrar" hidden><span data-icono="borrar"></span>Borrar esta pose guardada</button>
+              </div>
+            </div>
+            <label class="fila-texto" id="w-fuente" hidden><span class="rot">Muestra</span><select id="f-fuente"></select></label>
           </div>
-          <p class="ayuda" id="ayuda-mod" hidden></p>
-          <div id="w-beam" class="esq-campos">
-            <label class="casilla"><input type="checkbox" id="f-beam"> Mostrar haz de luz</label>
-            <label id="w-len">Alcance del haz <output id="o-len"></output><input type="range" id="f-len" min="80" max="600" step="10"></label>
-          </div>
-          <div class="esq-dos"><button class="boton" id="b-dup" type="button">Duplicar</button><button class="boton peligro" id="b-del" type="button">Eliminar</button></div>
+          <div class="prop-pie"><button class="boton-sec" id="b-dup" type="button"><span data-icono="duplicar"></span>Duplicar</button><button class="boton-sec peligro" id="b-del" type="button"><span data-icono="borrar"></span>Eliminar</button></div>
         </div>
-      </section>
-
-      <section class="tarjeta">
-        <h2>Mis esquemas</h2>
-        <p class="sub" id="biblio-vacia">Todavía no guardas ninguno. Se guardan en este navegador: haz respaldo con «Guardar archivo».</p>
+      </div>
+    </details>
+    <details class="seccion esq-foto" data-panel="luz" open>
+      <summary>Fotómetro</summary>
+      <div class="seccion-cuerpo">
+        <p class="vacio" id="foto-vacio"><span data-icono="bombilla"></span>Agrega un modelo y al menos una luz para ver la lectura estimada.</p>
+        <div id="foto-datos" hidden>
+          <p class="esq-foto-total"><output id="foto-total">—</output><small>estimado · fotómetro hacia la cámara</small></p>
+          <div class="pasos"><select id="f-iso" aria-label="ISO"></select><select id="f-obt" aria-label="Velocidad de obturación"></select></div>
+          <ul class="esq-foto-luces"></ul>
+          <p class="ayuda" id="foto-prop"></p>
+          <p class="ayuda tenue">Estimación para planear: confirma con tu fotómetro.</p>
+        </div>
+      </div>
+    </details>
+    <details class="seccion" data-panel="plano">
+      <summary>Plano del lugar</summary>
+      <div class="seccion-cuerpo">
+        <p class="vacio" id="pl-vacio">Para sesiones fuera del estudio: pon el plano del local (PDF o imagen) debajo de la planta y acomoda todo encima. Del PDF se usa la primera página.</p>
+        <div id="w-plano" hidden>
+          <div class="pasos"><label>Ancho real <input type="text" id="pl-ancho" inputmode="decimal" maxlength="7" autocomplete="off"> m</label></div>
+          <div class="pasos"><label>x <input type="text" id="pl-x" inputmode="decimal" maxlength="7" autocomplete="off"> m</label><label>y <input type="text" id="pl-y" inputmode="decimal" maxlength="7" autocomplete="off"> m</label></div>
+          <label class="fila">Giro <output id="o-pl-rot"></output><input type="range" id="pl-rot" min="-180" max="180" step="1"></label>
+          <label class="fila">Opacidad <output id="o-pl-op"></output><input type="range" id="pl-op" min="0.1" max="1" step="0.05"></label>
+          <p class="ayuda" id="o-plano"></p>
+          <div class="pasos"><button type="button" class="boton-sec" id="pl-sala">Sala del tamaño del plano</button><button type="button" class="boton-sec peligro" id="pl-quitar">Quitar plano</button></div>
+        </div>
+        <label class="boton-sec r-elegir"><input id="pl-archivo" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf" hidden>Poner o cambiar plano…</label>
+      </div>
+    </details>
+    <details class="seccion" data-panel="resultado">
+      <summary>Foto del resultado</summary>
+      <div class="seccion-cuerpo">
+        <p class="vacio" id="r-vacio">Agrega la foto final para tenerla junto al esquema. Sus datos de cámara (EXIF) llenan la cámara, el lente, la focal, f/, ISO y obturador.</p>
+        <div id="w-resultado" hidden>
+          <img id="r-img" class="r-img" alt="Foto del resultado" hidden>
+          <p class="ayuda" id="r-exif"></p>
+          <div class="pasos"><button type="button" class="boton-sec" id="r-aplicar">Usar estos ajustes</button><button type="button" class="boton-sec peligro" id="r-quitar">Quitar foto</button></div>
+        </div>
+        <label class="boton-sec r-elegir"><input id="r-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>Agregar o cambiar foto…</label>
+      </div>
+    </details>
+    <details class="seccion" data-panel="natural">
+      <summary>Luz natural</summary>
+      <div class="seccion-cuerpo">
+        <label class="casilla"><input type="checkbox" id="n-on"> Sol y cielo según lugar, fecha y hora</label>
+        <div id="w-natural" hidden>
+          <div class="pasos"><input type="date" id="n-fecha" aria-label="Fecha"><input type="time" id="n-hora" aria-label="Hora"></div>
+          <div class="pasos"><input type="text" id="n-lat" inputmode="decimal" placeholder="Latitud (25.87)" aria-label="Latitud" autocomplete="off"><input type="text" id="n-lon" inputmode="decimal" placeholder="Longitud (−97.50)" aria-label="Longitud" autocomplete="off"></div>
+          <div class="pasos"><select id="n-utc" aria-label="Diferencia con UTC"><option value="-12">UTC−12</option><option value="-11">UTC−11</option><option value="-10">UTC−10</option><option value="-9">UTC−9</option><option value="-8">UTC−8</option><option value="-7">UTC−7</option><option value="-6">UTC−6</option><option value="-5">UTC−5</option><option value="-4">UTC−4</option><option value="-3">UTC−3</option><option value="-2">UTC−2</option><option value="-1">UTC−1</option><option value="0">UTC+0</option><option value="1">UTC+1</option><option value="2">UTC+2</option><option value="3">UTC+3</option><option value="4">UTC+4</option><option value="5">UTC+5</option><option value="6">UTC+6</option><option value="7">UTC+7</option><option value="8">UTC+8</option><option value="9">UTC+9</option><option value="10">UTC+10</option><option value="11">UTC+11</option><option value="12">UTC+12</option><option value="13">UTC+13</option><option value="14">UTC+14</option></select><button type="button" class="boton-sec" id="n-aqui">Mi ubicación</button></div>
+          <label class="fila">Norte <output id="o-n-norte"></output><input type="range" id="n-norte" min="0" max="359" step="1" value="0"></label>
+          <p class="ayuda">«Norte»: hacia dónde queda el norte en la planta (0° = arriba). Las ventanas dejan pasar el sol según hacia dónde miran.</p>
+          <p class="ayuda" id="o-natural" aria-live="polite"></p>
+        </div>
+      </div>
+    </details>
+    <details class="seccion" data-panel="esquemas">
+      <summary>Mis esquemas</summary>
+      <div class="seccion-cuerpo">
+        <p class="vacio" id="biblio-vacia">Todavía no guardas ninguno. Se guardan en este navegador: haz respaldo con «Guardar archivo».</p>
         <ul class="biblio" id="biblio"></ul>
-      </section>
-    </aside>
-  </div>
-</main>
+        <label class="fila-texto"><span class="rot">Guardar solo</span><select id="f-autoguardado" aria-label="Guardado automático"><option value="0">Apagado</option><option value="1">Cada minuto</option><option value="2">Cada 2 minutos</option><option value="5">Cada 5 minutos</option><option value="10">Cada 10 minutos</option></select></label>
+        <button class="boton-sec" id="b-versiones2" type="button"><span data-icono="deshacer"></span>Versiones anteriores…</button>
+      </div>
+    </details>
+  </aside>
 
-<footer class="pie">
-  <p><a href="https://github.com/jplabdev/lighting-diagram">lighting-diagram</a> · software libre (GPL-3.0) · hecho por <a href="https://byjpfloress.com">by.jpfloress</a></p>
-</footer>
+  <!-- Tira de abajo (como el filmstrip de Lightroom): plan de tomas -->
+  <section class="tira" id="tira" data-panel="tomas" aria-label="Plan de tomas">
+    <div class="tira-cab">
+      <span class="op-titulo"><span data-icono="tomas"></span>Plan de tomas</span>
+      <input type="text" id="f-toma" maxlength="80" placeholder="Nota de la toma (ej. «detalle de manos»)" autocomplete="off">
+      <button type="button" id="b-toma"><span data-icono="mas"></span>Agregar toma</button>
+      <button type="button" id="toma-ant" title="Toma anterior" aria-label="Toma anterior">◀</button><button type="button" id="toma-sig" title="Toma siguiente" aria-label="Toma siguiente">▶</button>
+      <span class="vacio-linea" id="tomas-vacio">Elige una cámara, pon la focal y una nota, y agrégala.</span>
+    </div>
+    <ol id="tomas" class="esq-tomas"></ol>
+  </section>
+
+  <!-- Barra de estado -->
+  <footer class="barra-estado">
+    <span class="esq-sala" role="group" aria-label="Medidas de la sala en metros"><span class="op-titulo">Sala</span>
+      <label>ancho <input type="text" id="s-ancho" inputmode="decimal" maxlength="5" autocomplete="off" spellcheck="false"> m</label>
+      <label>largo <input type="text" id="s-largo" inputmode="decimal" maxlength="5" autocomplete="off" spellcheck="false"> m</label>
+      <label>alto <input type="text" id="s-alto" inputmode="decimal" maxlength="5" autocomplete="off" spellcheck="false"> m</label>
+    </span>
+    <span class="estado-lectura" id="estado-lectura"></span>
+    <span class="app-ayuda" id="ayuda-teclas">Arrastra un objeto para moverlo · el vacío para girar la vista · clic derecho desplaza · rueda acerca · V/R/H herramientas</span>
+  </footer>
+</div>
+
+<dialog id="atajos" class="atajos" aria-labelledby="atajos-titulo">
+  <h2 id="atajos-titulo">Atajos de teclado</h2>
+  <dl>
+    <dt>V · G</dt><dd>Mover</dd><dt>R</dt><dd>Girar</dd><dt>H</dt><dd>Altura</dd>
+    <dt>1 · 2 · 3 · 4</dt><dd>Perspectiva · arriba · frente · lado</dd>
+    <dt>P</dt><dd>Esqueleto: editar la pose de la persona</dd>
+    <dt>Tab</dt><dd>Después de un clic en el visor: mostrar u ocultar el catálogo. Si no, pasa al siguiente control</dd>
+    <dt>Flechas</dt><dd>Mover lo elegido (Mayús: más)</dd><dt>Supr</dt><dd>Eliminar</dd>
+    <dt>Ctrl Z · Ctrl S</dt><dd>Deshacer · guardar</dd>
+    <dt>Esc</dt><dd>Cierra el menú, la ventana o la guía abierta; en el celular, el panel. Si no hay nada abierto, suelta la selección</dd>
+    <dt>?</dt><dd>Esta lista de atajos</dd>
+    <dt>Alt + arrastrar</dt><dd>Mover sin choques (en la planta y el 3D)</dd>
+    <dt>Doble clic</dt><dd>Centrar la vista en un objeto</dd>
+    <dt>1–8 · Espacio · Enter</dt><dd>Multicámara: previa · corte · fundido</dd>
+  </dl>
+  <p class="sub">Los atajos de una tecla no actúan mientras escribes en un campo ni con una ventana abierta.</p>
+  <div class="botones"><button type="button" class="boton-sec" id="atajos-cerrar">Cerrar</button></div>
+</dialog>
+
+<div class="inicio" id="inicio" role="dialog" aria-modal="true" aria-labelledby="inicio-titulo" hidden>
+  <aside class="inicio-lado">
+    <h1 id="inicio-titulo" class="marca"><span class="marca-logo" data-icono="bombilla"></span>lighting<em>-diagram</em></h1>
+    <button class="inicio-grande primario" type="button" id="inicio-nuevo"><span aria-hidden="true">＋</span> Nuevo esquema</button>
+    <button class="inicio-grande" type="button" id="inicio-abrir">Abrir archivo…</button>
+    <nav class="inicio-nav" aria-label="Secciones de inicio">
+      <button type="button" data-seccion="inicio" aria-current="page">Inicio</button>
+      <button type="button" data-seccion="recientes">Mis esquemas</button>
+      <button type="button" data-seccion="plantillas">Plantillas</button>
+      <button type="button" id="inicio-ejemplo">Ver el ejemplo</button>
+    </nav>
+    <div class="inicio-lado-pie">
+      <div class="inicio-act" id="act">
+        <strong>Actualizaciones</strong>
+        <span id="act-estado">—</span>
+        <button class="boton chico" type="button" id="act-buscar">Buscar actualizaciones</button>
+        <button class="boton chico primario" type="button" id="act-descargar" hidden>Descargar la nueva versión</button>
+        <label class="casilla" title="Al abrir, pregunta a GitHub si hay versión nueva (es lo único que usa internet)"><input type="checkbox" id="act-auto"> Revisar al abrir</label>
+      </div>
+      <label class="casilla"><input type="checkbox" id="inicio-mostrar" checked> Mostrar esta pantalla al abrir</label>
+      <span class="sub" id="inicio-version"></span>
+    </div>
+  </aside>
+  <main class="inicio-main">
+    <header class="inicio-cab">
+      <h2 id="inicio-saludo">Inicio</h2>
+      <label class="inicio-buscar"><span class="oculto">Buscar en tus esquemas</span><input type="search" id="inicio-buscar" placeholder="Buscar en tus esquemas" autocomplete="off"></label>
+      <button class="inicio-volver" id="inicio-cerrar" type="button" aria-label="Cerrar y seguir con el esquema abierto" title="Seguir con el esquema abierto (Esc)">Volver al esquema <span aria-hidden="true">✕</span></button>
+    </header>
+    <section class="inicio-panel" data-panel="inicio">
+      <h3>Crear nuevo</h3>
+      <div class="inicio-salas">
+        <button type="button" class="inicio-tarjeta sala" data-sala="300x400x260"><span class="inicio-sala-dib" style="--w:3;--l:4"></span><strong>Cuarto</strong><small>3 × 4 m · alto 2,6 m</small></button>
+        <button type="button" class="inicio-tarjeta sala" data-sala="600x800x300"><span class="inicio-sala-dib" style="--w:6;--l:8"></span><strong>Estudio</strong><small>6 × 8 m · alto 3 m</small></button>
+        <button type="button" class="inicio-tarjeta sala" data-sala="1000x1200x500"><span class="inicio-sala-dib" style="--w:10;--l:12"></span><strong>Foro</strong><small>10 × 12 m · alto 5 m</small></button>
+      </div>
+      <div class="inicio-fila"><h3>Plantillas</h3><button type="button" class="inicio-mas" data-seccion="plantillas">Ver todas</button></div>
+      <div class="inicio-rejilla una-fila" id="inicio-plantillas-cortas"></div>
+      <div class="inicio-fila"><h3>Recientes</h3><button type="button" class="inicio-mas" data-seccion="recientes">Ver todos</button></div>
+      <div class="inicio-rejilla una-fila" id="inicio-recientes-cortos"></div>
+      <p class="sub inicio-vacio" id="inicio-sin">Todavía no hay esquemas guardados. Empieza con una sala o una plantilla.</p>
+    </section>
+    <section class="inicio-panel" data-panel="recientes" hidden>
+      <div class="inicio-rejilla" id="inicio-recientes"></div>
+      <p class="sub inicio-vacio" id="inicio-sin-todos">No hay esquemas que coincidan.</p>
+    </section>
+    <section class="inicio-panel" data-panel="plantillas" hidden>
+      <div class="inicio-rejilla" id="inicio-plantillas"></div>
+    </section>
+  </main>
+</div>
+<dialog id="lista" class="esq-lista" aria-labelledby="lista-titulo">
+  <h2 id="lista-titulo">Lista de equipo</h2>
+  <div id="lista-cuerpo"></div>
+  <div class="botones"><button class="boton primario" id="lista-imprimir" type="button">Imprimir</button><button class="boton" id="lista-copiar" type="button">Copiar texto</button><button class="boton" id="lista-ficha" type="button">Ficha completa (PDF)</button><button class="boton" id="lista-cerrar" type="button">Cerrar</button></div>
+</dialog>
+<dialog id="versiones" class="esq-lista versiones" aria-labelledby="versiones-titulo">
+  <h2 id="versiones-titulo">Versiones anteriores</h2>
+  <p class="sub">Se guarda una versión cada vez que guardas, a mano o en automático. Se conservan todas las de la última media hora, una cada 10 minutos del último día y una por día del último mes. Al abrir una, lo que tenías queda como versión.</p>
+  <p class="vacio" id="versiones-vacio"></p>
+  <ul class="versiones-lista" id="versiones-lista"></ul>
+  <div class="botones"><button class="boton" id="versiones-cerrar" type="button">Cerrar</button></div>
+</dialog>
+<dialog id="compartir" class="esq-lista compartir" aria-labelledby="compartir-titulo">
+  <h2 id="compartir-titulo">Compartir para ver</h2>
+  <p class="sub">Quien abra el enlace ve la planta y el 3D de este esquema, pero no puede cambiar nada. El esquema va dentro del enlace: no se sube a ningún servidor.</p>
+  <div id="compartir-con" hidden>
+    <div class="compartir-fila"><input type="text" id="compartir-enlace" readonly aria-label="Enlace para ver el esquema"><button class="boton" id="compartir-copiar" type="button">Copiar</button></div>
+    <canvas id="compartir-qr" class="compartir-qr" width="10" height="10" hidden aria-label="Código QR del enlace"></canvas>
+  </div>
+  <p id="compartir-sin" class="vacio" hidden>Desde la app o desde un archivo de tu disco todavía no hay una dirección que le sirva a otra persona: el enlace para clientes se activa cuando la app esté publicada (versión 1.0). Si la abres desde un servidor de tu red, el enlace y el QR funcionan para quien esté en esa red. Mientras, puedes ver cómo lo vería tu cliente.</p>
+  <p class="ayuda" id="compartir-aviso" aria-live="polite"></p>
+  <div class="botones"><button class="boton" id="compartir-probar" type="button">Ver como cliente</button><button class="boton" id="compartir-qr-png" type="button">Guardar QR (PNG)</button><button class="boton" id="compartir-cerrar" type="button">Cerrar</button></div>
+</dialog>
+<dialog id="variantes" class="esq-lista variantes" aria-labelledby="variantes-titulo">
+  <h2 id="variantes-titulo">Comparar variantes de la luz</h2>
+  <p class="sub">Cada variante tiene sus luces, reflectores, ISO y obturador; la persona, la cámara y el set son los mismos. La lectura es en la cara, estimada.</p>
+  <ul class="var-lista" id="var-lista"></ul>
+  <div class="botones"><button class="boton" id="variantes-cerrar" type="button">Cerrar</button></div>
+</dialog>
+<dialog id="diag" class="esq-lista diag" aria-labelledby="diag-titulo">
+  <h2 id="diag-titulo">Probar este equipo</h2>
+  <p class="sub">Sigue el guion, marca cada paso y copia el informe para mandarlo. El informe se queda en tu equipo: nada se envía solo.</p>
+  <h3>Equipo</h3>
+  <pre id="diag-equipo" class="diag-equipo"></pre>
+  <div class="botones diag-medir"><button class="boton" id="diag-fps" type="button">Medir el 3D (3 s)</button><span class="sub" id="diag-fps-txt"></span></div>
+  <h3>Guion (unos 15 minutos)</h3>
+  <ol id="diag-guion" class="diag-guion"></ol>
+  <h3>Errores de esta sesión</h3>
+  <ul id="diag-errores" class="diag-errores"></ul>
+  <div class="botones"><button class="boton primario" id="diag-copiar" type="button">Copiar informe</button><button class="boton" id="diag-guardar" type="button">Guardar informe…</button><button class="boton" id="diag-borrar" type="button">Empezar de nuevo</button><button class="boton" id="diag-cerrar" type="button">Cerrar</button></div>
+</dialog>
 <div id="toast" class="esq-toast" role="status" aria-live="polite"></div>
 </body>
 </html>

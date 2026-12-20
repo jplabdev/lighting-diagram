@@ -1,0 +1,13 @@
+/* lighting-diagram — ventana de salida (otra pantalla). GPL-3.0. */
+body.salida { margin: 0; background: #0b0d12; color: #fff; overflow: hidden; height: 100vh; }
+.salida-3d, .salida-planta { position: fixed; inset: 0; }
+.salida-3d { position: fixed; }
+/* En la otra pantalla se ve solo la imagen: sin nombre de cámara y con negro alrededor. */
+.salida .esq-marco { box-shadow: 0 0 0 9999px #000; outline: 0; }
+.salida .esq-marco span { display: none; }
+.salida-planta { display: grid; place-items: center; background: #e6e9ee; }
+.salida-planta svg { width: 100vw; height: 100vh; }
+.salida-msg { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center; font: 600 18px/1.4 system-ui, sans-serif; color: #c9ced6; }
+.salida-barra { position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .5rem .8rem; border-radius: 10px; background: rgba(0, 0, 0, .55); font: 600 14px/1.2 system-ui, sans-serif; transition: opacity .4s; }
+.salida-barra.oculta { opacity: 0; pointer-events: none; }

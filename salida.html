@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salida · lighting-diagram</title>
+<link rel="icon" href="docs/icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/salida.css">
+<!-- Otra pantalla: recibe el esquema del editor (misma computadora) y muestra programa, multivista o planta. -->
+<script src="vendor/three.min.js"></script>
+<script src="texturas/texturas.js"></script>
+<script src="equipo/formas.js"></script>
+<script src="equipo/personas.js"></script>
+<script src="equipo/poses.js"></script>
+<script src="js/nucleo/pose.js"></script>
+<script src="js/vista3d/modelos.js"></script>
+<script src="js/vista3d/camaras.js"></script>
+<script src="js/vista3d/persona.js"></script>
+<script src="js/vista3d/realista.js"></script>
+<script src="js/vista3d/escena.js"></script>
+<script src="js/salida.js" defer></script>
+</head>
+<body class="salida">
+<main id="salida-3d" class="salida-3d"></main>
+<div id="salida-planta" class="salida-planta" hidden><svg id="salida-svg" role="img" aria-label="Planta del esquema"></svg></div>
+<p id="salida-msg" class="salida-msg">Esperando al editor… Abre esta ventana desde «Otra pantalla» del editor.</p>
+<div class="salida-barra" id="salida-barra"><span id="salida-titulo"></span><button type="button" class="boton chico" id="salida-full">Pantalla completa</button></div>
+</body>
+</html>

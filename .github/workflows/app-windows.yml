@@ -1,0 +1,211 @@
+# lighting-diagram — compila la app de escritorio para Windows (.exe y .msi) y Linux (.deb, .AppImage y .rpm).
+# Corre en máquinas de GitHub; en tu equipo no hay que instalar nada.
+# Los paquetes quedan en la pestaña Actions → la ejecución → «Artifacts» → lighting-diagram-windows y lighting-diagram-linux.
+# (El archivo se sigue llamando app-windows.yml para no romper enlaces ni pruebas.)
+name: App escritorio
+
+on:
+  push:
+    branches: [3d, '1.0', linux]
+    paths:
+      - 'app/**'
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'equipo/**'
+      - 'iconos/**'
+      - 'vendor/**'
+      - 'objetos-custom.js'
+      - 'pruebas/**'
+      - '.github/workflows/app-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-escritorio-${{ github.ref }}
+  cancel-in-progress: true
+
+# Las pruebas y las compilaciones corren a la vez; la ejecución solo sale bien si todas salen bien.
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pruebas (las mismas que en local)
+        run: node --test "pruebas/*.test.mjs"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+
+      - name: Copiar la interfaz web a app/dist
+        run: node app/preparar-web.mjs
+
+      - name: Iconos (desde docs/icono.svg)
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@2.13.1 icon ../docs/icono.svg -o src-tauri/icons
+
+      - name: Pruebas de Rust (licencia, actualizador)
+        working-directory: app/src-tauri
+        run: cargo test
+
+      # Con la llave de firma (secretos del repo) y la llave pública en el repo, además salen las firmas y latest.json para
+      # que la app se actualice sola. Sin llave, se compila igual que antes. No se publica nada aquí.
+      - name: Compilar e instalar
+        working-directory: app
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && ! grep -q '^PENDIENTE' src-tauri/llave-actualizaciones.pub; then
+            node -e "const fs=require('fs');fs.writeFileSync('actualizador.json',JSON.stringify({bundle:{createUpdaterArtifacts:true},plugins:{updater:{pubkey:fs.readFileSync('src-tauri/llave-actualizaciones.pub','utf8').trim()}}}))"
+            npx --yes @tauri-apps/cli@2.13.1 build --config actualizador.json
+            node ../herramientas/latest-json.mjs
+          else
+            echo "Sin llave de firma: se compila sin actualizaciones automáticas (ver herramientas/llave-actualizaciones.ps1)."
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            npx --yes @tauri-apps/cli@2.13.1 build
+          fi
+
+      - name: Subir el instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighting-diagram-windows
+          path: |
+            app/src-tauri/target/release/bundle/nsis/*.exe
+            app/src-tauri/target/release/bundle/msi/*.msi
+            app/src-tauri/target/release/bundle/nsis/*.sig
+            app/src-tauri/target/release/bundle/msi/*.sig
+            app/src-tauri/target/release/bundle/latest.json
+            app/src-tauri/Cargo.lock
+          if-no-files-found: error
+          retention-days: 30
+
+  # Linux: Tauri 2 usa WebKitGTK 4.1. Se compila en Ubuntu 22.04 para que el AppImage corra también en distros más viejas.
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+
+      - name: Dependencias de Linux (WebKitGTK 4.1 y compañía)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Copiar la interfaz web a app/dist
+        run: node app/preparar-web.mjs
+
+      - name: Iconos (desde docs/icono.svg)
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@2.13.1 icon ../docs/icono.svg -o src-tauri/icons
+
+      - name: Pruebas de Rust (licencia, actualizador)
+        working-directory: app/src-tauri
+        run: cargo test
+
+      # Igual que en Windows: con la llave salen la firma del AppImage y latest.json; sin llave, se compila sin actualizaciones.
+      # Los formatos de Linux están en src-tauri/tauri.linux.conf.json (Tauri lo junta solo al compilar en Linux).
+      - name: Compilar
+        working-directory: app
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && ! grep -q '^PENDIENTE' src-tauri/llave-actualizaciones.pub; then
+            node -e "const fs=require('fs');fs.writeFileSync('actualizador.json',JSON.stringify({bundle:{createUpdaterArtifacts:true},plugins:{updater:{pubkey:fs.readFileSync('src-tauri/llave-actualizaciones.pub','utf8').trim()}}}))"
+            npx --yes @tauri-apps/cli@2.13.1 build --config actualizador.json
+            node ../herramientas/latest-json.mjs
+          else
+            echo "Sin llave de firma: se compila sin actualizaciones automáticas (ver herramientas/llave-actualizaciones.ps1)."
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            npx --yes @tauri-apps/cli@2.13.1 build
+          fi
+
+      - name: Subir los paquetes
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighting-diagram-linux
+          path: |
+            app/src-tauri/target/release/bundle/deb/*.deb
+            app/src-tauri/target/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            app/src-tauri/target/release/bundle/rpm/*.rpm
+            app/src-tauri/target/release/bundle/latest.json
+            app/src-tauri/Cargo.lock
+          if-no-files-found: error
+          retention-days: 30
+
+  # Un solo latest.json con Windows y Linux (el actualizador revisa el archivo completo). Solo si las dos compilaciones lo dejaron.
+  actualizaciones:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lighting-diagram-windows
+          path: w
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lighting-diagram-linux
+          path: l
+
+      - name: Juntar latest.json
+        id: juntar
+        shell: bash
+        run: |
+          a=w/target/release/bundle/latest.json; b=l/target/release/bundle/latest.json
+          if [ -f "$a" ] && [ -f "$b" ]; then
+            mkdir -p salida && node herramientas/juntar-latest.mjs salida/latest.json "$a" "$b"
+            echo "hay=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sin firmas (no hay llave todavía): no hay latest.json que juntar."
+          fi
+
+      - name: Subir latest.json
+        if: steps.juntar.outputs.hay == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighting-diagram-actualizaciones
+          path: salida/latest.json
+          retention-days: 30

@@ -1,0 +1,12 @@
+Texturas de texturas/texturas.js — dominio público (CC0 1.0 Universal).
+Textures in texturas/texturas.js — public domain (CC0 1.0 Universal).
+
+Fuente / source: ambientCG (https://ambientcg.com), licencia / license: https://docs.ambientcg.com/license/
+  concreto  ← Concrete034        https://ambientcg.com/a/Concrete034
+  yeso      ← PaintedPlaster017  https://ambientcg.com/a/PaintedPlaster017
+  madera    ← Wood049            https://ambientcg.com/a/Wood049
+  tela      ← Fabric062          https://ambientcg.com/a/Fabric062
+  papel     ← Paper006           https://ambientcg.com/a/Paper006
+
+Se achicaron, se pasaron a escala de grises (yeso, tela y papel) y se guardaron como JPEG dentro de un .js
+con herramientas/texturas.py. CC0 no exige atribución; se deja por transparencia.
