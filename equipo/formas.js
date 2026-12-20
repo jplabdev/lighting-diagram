@@ -65,25 +65,25 @@ const lentes = tabla(['dia', 'largo'], {
  * panel  → w × h × d; tipo 'bolsillo' | 'estudio' | 'visera' | 'poste' | 'flexible' · tubo → largo, dia; tipo 'tubo' | 'barra' | 'vara' */
 const GD = 0x9aa0a8, AMB = 0xd9822b, VERDE = 0x3f9b5a, CEL = 0x3b8fd0;
 const luces = tabla(['forma', 'w', 'h', 'l'], {
-  'godox-ad200pro-ii': ['ladrillo', 7.6, 5.6, 16.8], 'godox-ad300pro': ['bala', 9.3, 9.3, 19], 'godox-ad400pro': ['mono', 10.7, 12.9, 22, { bateria: 1 }],
-  'godox-ad600pro-ii': ['mono', 12.5, 16, 24.5, { bateria: 1 }], 
-  'godox-sk400-ii': ['mono', 12, 14, 29, { acento: GD }], 
-  
-  
-  
-  
-  
-  
-  
-  
-  
+  'godox-ad100pro': ['bala', 7.6, 7.6, 12], 'godox-ad200pro-ii': ['ladrillo', 7.6, 5.6, 16.8], 'godox-ad300pro': ['bala', 9.3, 9.3, 19], 'godox-ad400pro': ['mono', 10.7, 12.9, 22, { bateria: 1 }],
+  'godox-ad600pro-ii': ['mono', 12.5, 16, 24.5, { bateria: 1 }], 'godox-ad1200pro': ['generador', 12, 12, 17, { pack: [25.4, 16.8, 13.3] }],
+  'godox-ms300': ['mono', 10.5, 12.5, 25, { acento: GD }], 'godox-sk400-ii': ['mono', 12, 14, 29, { acento: GD }], 'godox-qt600-iii': ['mono', 13, 15, 36, { acento: AMB }], 'godox-dp600-iii': ['mono', 14, 17, 37, { acento: GD, cuerpo: 0x55595f }],
+  'profoto-a2': ['bala', 7.9, 7.9, 12.9, { banda: GD }], 'profoto-b10': ['bala', 10, 10, 17.5, { banda: GD }], 'profoto-b10x': ['bala', 10, 10, 17.5, { banda: 0x6d737b }], 'profoto-b10x-plus': ['bala', 10, 10, 23.5, { banda: 0x6d737b }],
+  'profoto-b1x': ['bala', 14, 14, 31, { banda: GD, bateria: 1 }], 'profoto-d2': ['bala', 13, 13, 30, { banda: GD }], 'profoto-d2-1000': ['bala', 13, 13, 31, { banda: 0x6d737b }], 'profoto-pro-d3': ['bala', 13.5, 13.5, 32, { banda: 0x3b4047 }],
+  'profoto-pro-11': ['generador', 11, 11, 22, { pack: [21, 31, 27], banda: GD }],
+  'elinchrom-one': ['mono', 9, 11, 19, { cuerpo: 0x2a2c30, acento: CEL, canto: 1 }], 'elinchrom-three': ['mono', 10.5, 13, 20, { cuerpo: 0x2a2c30, acento: CEL, canto: 1 }], 'elinchrom-five': ['mono', 13, 16, 24, { cuerpo: 0x2a2c30, acento: CEL, canto: 1 }],
+  'elinchrom-elc-500': ['mono', 14, 17, 28, { cuerpo: 0xd8dadd, acento: 0x33363b }], 'elinchrom-elb-500': ['generador', 9, 9, 20, { pack: [15, 21, 9], cuerpo: 0xd8dadd }], 'elinchrom-d-lite-rx4': ['mono', 13, 17, 26, { cuerpo: 0xd8dadd, acento: CEL }],
+  'broncolor-siros-400-l': ['bala', 13.5, 13.5, 29, { bateria: 1, banda: ROJO }], 'broncolor-siros-800-l': ['bala', 13.5, 13.5, 33, { bateria: 1, banda: ROJO }], 'broncolor-siros-400-s': ['bala', 13.5, 13.5, 26, { banda: ROJO }],
+  'westcott-fj200': ['bala', 9, 9, 17, { banda: AMB }], 'westcott-fj400': ['mono', 11, 13, 22, { bateria: 1, acento: AMB }], 'westcott-fj400-ii': ['mono', 11, 13, 22, { bateria: 1, acento: 0xe9eaec }],
+  'neewer-vision4': ['mono', 11, 13, 21, { bateria: 1, acento: CEL }], 'neewer-q4': ['mono', 11, 13, 22, { bateria: 1, acento: ROJO }], 'jinbei-hd610': ['mono', 12.5, 16, 24, { bateria: 1, acento: ROJO }],
+  'flashpoint-xplor-600': ['mono', 12.5, 16, 24.5, { bateria: 1, acento: AMB }], 'flashpoint-xplor-300': ['bala', 9.3, 9.3, 19, { banda: AMB }], 'interfit-s1': ['mono', 13, 15, 27, { bateria: 1, acento: VERDE }], 'nicefoto-ha-300': ['mono', 11, 13, 21, { bateria: 1, acento: AMB }],
   'godox-tt350': ['flash', 6.2, 14, 6.5, { cabeza: 'rect', incl: [-7, 90], giro: [-180, 90] }], 'godox-tt600': ['flash', 6.6, 19, 7.8, { cabeza: 'rect' }], 'godox-tt685-ii': ['flash', 6.6, 19, 7.8, { cabeza: 'rect', base: 7.2 }], 'godox-v860-iii': ['flash', 6.6, 19.2, 7.8, { cabeza: 'rect', perilla: 1, incl: [-7, 120] }],
-  'godox-v1': ['flash', 7.6, 19.7, 9.3, { cabeza: 'redonda', incl: [-7, 120] }], 
-  
-  
-  
-  
-  'neewer-z760': ['flash', 7.6, 19, 8.5, { cabeza: 'rect', tactil: 1 }], 'yongnuo-yn560-iv': ['flash', 6.3, 19, 7.5, { cabeza: 'rect', giro: [-180, 90] }],
+  'godox-v1': ['flash', 7.6, 19.7, 9.3, { cabeza: 'redonda', incl: [-7, 120] }], 'godox-v1-pro': ['flash', 7.6, 19.7, 9.3, { cabeza: 'redonda', extra: 1, incl: [-7, 120] }], 'godox-it30-pro': ['flash', 5.4, 9.5, 5, { cabeza: 'rect', tactil: 1 }],
+  'profoto-a10': ['flash', 7.5, 16.5, 10.5, { cabeza: 'redonda', banda: GD, giro: [-180, 180] }], 'profoto-a1x': ['flash', 7.5, 16.5, 10.5, { cabeza: 'redonda', banda: 0x6d737b, giro: [-180, 180] }],
+  'canon-600ex-ii': ['flash', 8, 14.3, 11.8, { cabeza: 'rect', aro: ROJO, giro: [-180, 180] }], 'canon-el-1': ['flash', 8.4, 14.9, 13, { cabeza: 'rect', aro: ROJO, incl: [-7, 120], giro: [-180, 180] }], 'canon-el-5': ['flash', 7.8, 13.8, 11.5, { cabeza: 'rect', incl: [-7, 120], giro: [-180, 180] }],
+  'nikon-sb-5000': ['flash', 7.3, 13.7, 10.3, { cabeza: 'rect', incl: [-7, 90], giro: [-180, 180] }], 'nikon-sb-700': ['flash', 7.1, 12.6, 10.4, { cabeza: 'rect', incl: [-7, 90], giro: [-180, 180] }], 'sony-hvl-f60rm2': ['flash', 7.8, 14.3, 10, { cabeza: 'rect', led: 1, banda: 0x565b62, incl: [-8, 150], giro: [-180, 180] }], 'sony-hvl-f46rm': ['flash', 7, 11.5, 8.8, { cabeza: 'rect', banda: 0x565b62, incl: [-8, 150], giro: [-180, 90] }],
+  'fuji-ef-60': ['flash', 7.3, 11.6, 9, { cabeza: 'rect', led: 1, giro: [-180, 180] }], 'nissin-i60a': ['flash', 7.3, 11.2, 9.8, { cabeza: 'rect', perillas: 1, giro: [-180, 180] }], 'nissin-mg10': ['flash', 8.5, 20, 11, { cabeza: 'rect', led: 1, giro: [-180, 180] }],
+  'neewer-z760': ['flash', 7.6, 19, 8.5, { cabeza: 'rect', tactil: 1 }], 'westcott-fj80-ii': ['flash', 7.6, 19, 9, { cabeza: 'redonda', banda: AMB, incl: [-7, 120] }], 'yongnuo-yn560-iv': ['flash', 6.3, 19, 7.5, { cabeza: 'rect', giro: [-180, 90] }],
   'amaran-cob-60d-s': ['cob', 11, 11, 15, { cuerpo: 'caja', color: 0x3a3d42 }], 'amaran-60x-s': ['cob', 11, 11, 15, { cuerpo: 'caja', color: 0x3a3d42 }], 'amaran-100d': ['cob', 12, 13.5, 20, { cuerpo: 'caja', color: 0x3a3d42 }], 'amaran-150c': ['cob', 13, 14, 20, { cuerpo: 'caja', color: 0xe4e5e7 }],
   'amaran-200d-s': ['cob', 12, 13.5, 21, { cuerpo: 'caja', color: 0x3a3d42 }], 'amaran-200x-s': ['cob', 12, 13.5, 21, { cuerpo: 'caja', color: 0x3a3d42 }], 'amaran-300c': ['cob', 14, 15, 24, { cuerpo: 'caja', color: 0xe4e5e7 }],
   'aputure-ls-300d-ii': ['cob', 14, 14, 24, { cuerpo: 'cilindro', control: 1, acento: ROJO }], 'aputure-ls-600x-pro': ['cob', 19, 25, 32, { cuerpo: 'torre', control: 1, acento: ROJO }], 'aputure-ls-600d-pro': ['cob', 19, 25, 32, { cuerpo: 'torre', control: 1, acento: ROJO }], 'aputure-ls-1200d-pro': ['cob', 24, 30, 38, { cuerpo: 'torre', control: 1, acento: ROJO }],

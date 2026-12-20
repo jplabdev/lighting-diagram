@@ -34,6 +34,7 @@
 <script src="js/nucleo/pdf.js"></script>
 <script src="js/nucleo/compartir.js"></script>
 <script src="js/nucleo/qr.js"></script>
+<script src="js/nucleo/referencia.js"></script>
 <script src="js/nucleo/sol.js"></script>
 <script src="js/nucleo/exif.js"></script>
 <script src="js/nucleo/zonas.js"></script>
@@ -48,7 +49,6 @@
 <script src="js/vista3d/realista.js"></script>
 <script src="js/vista3d/escena.js"></script>
 <script src="js/nativo.js"></script>
-<script src="js/gratis.js"></script>
 <script src="js/version.js"></script>
 <script src="js/iconos.js"></script>
 <script src="iconos/equipo.js"></script>
@@ -79,6 +79,7 @@
           <hr>
           <button type="button" id="b-png"><span data-icono="exportar"></span>Exportar planta (PNG)</button>
           <button type="button" id="b-foto"><span data-icono="camara"></span>Guardar foto del 3D (PNG)</button>
+          <button type="button" id="b-referencia"><span data-icono="camara"></span>Esquema desde una foto…</button>
           <button type="button" id="b-compartir"><span data-icono="pantalla"></span>Compartir para ver…</button>
           <button type="button" id="b-ficha-pdf"><span data-icono="exportar"></span>Ficha para el set (PDF)</button>
           <button type="button" id="b-ficha-png"><span data-icono="exportar"></span>Ficha para el set (PNG)</button>
@@ -495,6 +496,25 @@
   <p id="compartir-sin" class="vacio" hidden>Desde la app o desde un archivo de tu disco todavía no hay una dirección que le sirva a otra persona: el enlace para clientes se activa cuando la app esté publicada (versión 1.0). Si la abres desde un servidor de tu red, el enlace y el QR funcionan para quien esté en esa red. Mientras, puedes ver cómo lo vería tu cliente.</p>
   <p class="ayuda" id="compartir-aviso" aria-live="polite"></p>
   <div class="botones"><button class="boton" id="compartir-probar" type="button">Ver como cliente</button><button class="boton" id="compartir-qr-png" type="button">Guardar QR (PNG)</button><button class="boton" id="compartir-cerrar" type="button">Cerrar</button></div>
+</dialog>
+<dialog id="referencia" class="esq-lista referencia" aria-labelledby="referencia-titulo">
+  <h2 id="referencia-titulo">Esquema desde una foto de referencia</h2>
+  <p class="sub">Elige un retrato que te guste: se estima de dónde viene la luz, qué tan dura es, el contraste, el fondo y si hay contraluces, y se arma un esquema parecido para empezar. La foto se lee en este equipo: no se guarda ni se sube.</p>
+  <label class="boton"><input id="ref-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>Elegir foto…</label>
+  <p class="ayuda" id="ref-ayuda"></p>
+  <canvas id="ref-lienzo" class="ref-lienzo" width="10" height="10" hidden aria-label="Foto de referencia: toca la cara"></canvas>
+  <label class="fila" id="w-ref-radio">Tamaño de la cara <input type="range" id="ref-radio" min="5" max="45" step="1" value="16"></label>
+  <ul class="ref-texto" id="ref-texto"></ul>
+  <div id="ref-ajustes" hidden>
+    <label class="fila">Luz principal: ángulo <output id="o-ref-az"></output><input type="range" id="ref-az" min="-170" max="170" step="5"></label>
+    <label class="fila">Altura <output id="o-ref-el"></output><input type="range" id="ref-el" min="-20" max="70" step="5"></label>
+    <label class="fila-texto"><span class="rot">Dureza</span><select id="ref-dureza"><option value="suave">Suave (octa grande)</option><option value="media">Media (softbox)</option><option value="dura">Dura (reflector)</option></select></label>
+    <label class="fila-texto"><span class="rot">Relleno</span><select id="ref-relleno"><option value="ninguno">Sin relleno</option><option value="reflector">Reflector</option><option value="luz">Segunda luz</option></select></label>
+    <label class="casilla"><input type="checkbox" id="ref-fondo"> Luz al fondo</label>
+    <label class="casilla"><input type="checkbox" id="ref-contra-izq"> Contraluz a la izquierda</label>
+    <label class="casilla"><input type="checkbox" id="ref-contra-der"> Contraluz a la derecha</label>
+  </div>
+  <div class="botones"><button class="boton primario" id="ref-crear" type="button" disabled>Crear esquema</button><button class="boton" id="ref-cerrar" type="button">Cerrar</button></div>
 </dialog>
 <dialog id="variantes" class="esq-lista variantes" aria-labelledby="variantes-titulo">
   <h2 id="variantes-titulo">Comparar variantes de la luz</h2>

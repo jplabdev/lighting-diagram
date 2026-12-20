@@ -105,9 +105,6 @@ const EQ_MIN = {
 const TIPOS_LUZ = ['flash', 'strobe', 'cob', 'tube', 'panel'];
 const NOMBRE_TIPO = { flash: 'flash', strobe: 'estrobo', cob: 'LED COB', tube: 'tubo', panel: 'panel' };
 const CAM = {}, LEN = {}, LUZ = {}, POR_TIPO = {}, MUEBLE = {};
-// Lighting Diagram Pro (js/nucleo/pro.js): qué es de Pro y si esta copia lo tiene. La licencia vive en la app de escritorio.
-const PRO = window.LightingDiagramPro ? window.LightingDiagramPro.crear(window.LightingDiagramProConfig, id => (LUZ[id] ? { marca: LUZ[id].marca, tipo: LUZ[id].tipo } : null))
-  : { configurada: false, estado: {}, tiene: () => true, bloquea: () => false, esEquipoPro: () => false, puedeEquipo: () => true, poner() { }, alCambiar() { }, maxVersiones: m => m, exportar: () => ({ lado: 2400, marca: false }) };
 const MUEBLE_DEF = 'mesa-generica';
 const PO = window.LightingDiagramPose, POSES = Object.fromEntries(Object.entries(window.LightingDiagramPoses).map(([id, p]) => [id, p.corto])); // equipo/poses.js
 const PERS = window.LightingDiagramPersonas || {}, PERS_DEF = 'hombre-casual';
@@ -1654,7 +1651,6 @@ $('f-model').addEventListener('change', e => {
     Ap.subirCarga(doc.items, dimsDe, it, dimsDe(it).alto - alto0);
   } else {
     const m = LUZ[id]; if (!m || !TIPOS_LUZ.includes(it.type)) return;
-    if (!PRO.puedeEquipo(id)) { e.target.value = it.model; abrirPro(`${m.nombre} es equipo de marca de Pro.`); return; }
     pushHist();
     it.type = m.tipo; it.model = id;
     if (MODS[it.type]) { if (!MODS[it.type][it.mod]) it.mod = 'none'; } else delete it.mod;
@@ -1813,7 +1809,7 @@ const entradaDe = (k, id) => CATALOGO.find(e => e.k === k && e.id === id);
 function usarEntrada(e) {
   const sel = selId == null ? null : byId(selId);
   if (e.k === 'cam') return agregar('camera', { model: e.id });
-  if (e.k === 'luz') { if (!PRO.puedeEquipo(e.id)) { abrirPro(`${LUZ[e.id].nombre} es equipo de marca de Pro. La versión gratis trae 12 flashes de marca y todo el equipo genérico.`); return null; } return agregar(LUZ[e.id].tipo, { model: e.id }); }
+  if (e.k === 'luz') return agregar(LUZ[e.id].tipo, { model: e.id });
   if (e.k === 'mueble') return agregar('table', { model: e.id });
   if (e.k === 'persona') return agregar('subject', { persona: e.id });
   if (e.k === 'lente') {
@@ -1922,8 +1918,7 @@ const claveEntrada = e => e.k === 'tipo' ? null : `${e.k}:${e.id}`;
 function filaCatalogo(e, aviso) {
   const clave = claveEntrada(e), fav = clave && leerMio().includes(clave);
   const datos = e.k === 'tipo' ? `data-type="${esc(e.id)}"` : `data-k="${e.k}" data-id="${esc(e.id)}"`;
-  const esPro = e.k === 'luz' && !PRO.puedeEquipo(e.id);
-  return `<li><button type="button" class="cat-item${esPro ? ' de-pro' : ''}" draggable="true" ${datos} title="${esc(e.nombre)}${esPro ? ' (Pro)' : ''}">${icono(e)}<span><strong>${esc(e.nombre)}${esPro ? ' <em class="marca-pro">Pro</em>' : ''}</strong><small>${aviso ? `<span class="aviso-montura">${esc(aviso)} · </span>` : ''}${esc(e.sub)}</small></span></button>`
+  return `<li><button type="button" class="cat-item" draggable="true" ${datos} title="${esc(e.nombre)}">${icono(e)}<span><strong>${esc(e.nombre)}</strong><small>${aviso ? `<span class="aviso-montura">${esc(aviso)} · </span>` : ''}${esc(e.sub)}</small></span></button>`
     + (clave ? `<button type="button" class="cat-fav" data-fav="${esc(clave)}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de' : 'Agregar a'} «Mi equipo»">${fav ? '★' : '☆'}</button>` : '<span></span>') + '</li>';
 }
 function pintarCatalogo() {
@@ -2148,7 +2143,6 @@ function guardarVersion(id, copia, motivo) {
   if (copia.resultado && copia.resultado.img) copia = Object.assign({}, copia, { resultado: Object.assign({}, copia.resultado, { img: null }) });
   if (copia.plano) copia = Object.assign({}, copia, { plano: Object.assign({}, copia.plano, { img: null }) });
   const r = VE.agregar(leerVersiones(id), copia, Date.now(), motivo);
-  const tope = PRO.maxVersiones(VE.MAX); if (r.lista.length > tope) r.lista = r.lista.slice(-tope); // gratis: las últimas 5
   if (r.nueva && !escribirVersiones(id, r.lista)) estado('Guardado, pero no cupo la versión anterior en este navegador', 'sucio');
 }
 const borrarVersiones = id => { try { localStorage.removeItem(VE.clave(id)); } catch (_) { } };
@@ -2288,15 +2282,13 @@ if (NAT.activo && NAT.alAbrirArchivo) NAT.alAbrirArchivo(async (nombre, texto) =
 $('b-png').addEventListener('click', async () => {
   const btn = $('b-png'); btn.disabled = true;
   try {
-    // El lado largo a 2400 px, con las proporciones de la sala, sobre blanco y sin marcas de selección.
-    // Gratis hasta Full HD con una marca chica; Pro en 4K y sin marca.
-    const ex = PRO.exportar(), W = doc.sala.ancho, H = doc.sala.largo, k = ex.lado / Math.max(W, H), pw = Math.round(W * k), ph = Math.round(H * k);
+    // El lado largo a 3840 px (4K), con las proporciones de la sala, sobre blanco y sin marcas de selección.
+    const W = doc.sala.ancho, H = doc.sala.largo, k = 3840 / Math.max(W, H), pw = Math.round(W * k), ph = Math.round(H * k);
     const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="0 0 ${W} ${H}">${scene(true)}</svg>`;
     const img = new Image();
     await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); });
     const c = document.createElement('canvas'); c.width = pw; c.height = ph;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, pw, ph); x.drawImage(img, 0, 0, pw, ph);
-    if (ex.marca) { const t = Math.round(pw / 90); x.font = `500 ${t}px Inter, system-ui, sans-serif`; x.textAlign = 'right'; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillText('Hecho con Lighting Diagram', pw - t, ph - t); }
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     if (!blob) throw new Error('png');
     descargar(blob, slug() + '.png');
@@ -2341,7 +2333,7 @@ async function lienzoFicha() {
   let resultado = null;
   if (doc.resultado && doc.resultado.img) try { resultado = await cargarImagen(doc.resultado.img); } catch (_) { }
   const c = document.createElement('canvas'); c.width = FI.ANCHO; c.height = FI.ALTO;
-  const r = FI.dibujar(c.getContext('2d'), datosFicha(), { planta, vista3d, resultado, gratis: PRO.bloquea('fichaSinMarca') });
+  const r = FI.dibujar(c.getContext('2d'), datosFicha(), { planta, vista3d, resultado });
   return { c, r, con3d: !!vista3d || !!resultado };
 }
 async function exportarFicha(formato) {
@@ -2416,6 +2408,89 @@ async function abrirEnlaceVer() {
   const p = CO && CO.deHash(location.hash); if (!p) return false;
   try { const d = leerEsquema(await CO.desempaquetar(p)); cargar(d, null); ponerModoVer(true, 'enlace'); return true; }
   catch (e) { anotarError(e); toast('No se pudo abrir el esquema del enlace: está incompleto o dañado. Prueba copiando el enlace completo o pide que te lo manden otra vez.', 7000); return false; }
+}
+
+/* ---------- Esquema desde una foto de referencia (js/nucleo/referencia.js). La foto se lee aquí y no se guarda ni se sube. ---------- */
+const RF = window.LightingDiagramReferencia;
+const ref = { img: null, w: 0, h: 0, lum: null, cara: null, analisis: null };
+function pintarReferencia() {
+  const c = $('ref-lienzo'), x = c.getContext('2d'); if (!x || !ref.img) return;
+  x.drawImage(ref.img, 0, 0, c.width, c.height);
+  const k = c.width / ref.w, cara = ref.cara;
+  x.strokeStyle = '#f2a900'; x.lineWidth = 2; x.setLineDash([6, 4]);
+  x.beginPath(); x.arc(cara.x * k, cara.y * k, cara.r * k, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+}
+function analizarReferencia() {
+  if (!ref.lum) return;
+  ref.cara.r = +$('ref-radio').value / 100 * Math.min(ref.w, ref.h);
+  const a = ref.analisis = RF.analizar(ref.lum, ref.w, ref.h, ref.cara, RF.piel(ref.rgba, ref.w, ref.h, ref.cara)), p = RF.proponer(a);
+  $('ref-az').value = p.clave.az; $('ref-el').value = p.clave.el; $('ref-dureza').value = p.clave.dureza; $('ref-relleno').value = p.relleno;
+  $('ref-fondo').checked = p.fondo; $('ref-contra-izq').checked = p.contras.izq; $('ref-contra-der').checked = p.contras.der;
+  $('ref-texto').innerHTML = p.texto.map(t => `<li>${esc(t)}</li>`).join('') + (a.confianza < .25 ? '<li>La luz en esta foto es muy pareja o la cara no quedó bien marcada: revisa los ajustes de abajo.</li>' : '');
+  $('ref-ajustes').hidden = false; $('ref-crear').disabled = false; syncRefTextos(); pintarReferencia();
+}
+function syncRefTextos() { $('o-ref-az').textContent = $('ref-az').value + '°'; $('o-ref-el').textContent = $('ref-el').value + '°'; }
+$('ref-archivo').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!/^image\//.test(f.type) || f.size > 40 * 1024 * 1024) { toast('No se abrió esa foto. Elige una JPG, PNG o WebP de menos de 40 MB.', 5000); return; }
+  const u = URL.createObjectURL(f);
+  cargarImagen(u).then(im => {
+    // Se analiza en chico (lado largo de 800 px): rápido en cualquier equipo y la cara todavía se distingue en fotos de medio cuerpo.
+    const k = Math.min(1, 800 / Math.max(im.width, im.height)), w = Math.max(16, Math.round(im.width * k)), h = Math.max(16, Math.round(im.height * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+    const rgba = x.getImageData(0, 0, w, h).data;
+    Object.assign(ref, { img: im, w, h, rgba, lum: RF.deRgba(rgba, w, h), cara: { x: w / 2, y: h * .38, r: 0 } });
+    const L = $('ref-lienzo'), kk = Math.min(1, 460 / w); L.width = Math.round(w * kk * 1.5); L.height = Math.round(h * kk * 1.5); L.hidden = false;
+    $('ref-ayuda').textContent = 'Toca el centro de la cara en la foto y ajusta el tamaño del círculo a la cara.';
+    analizarReferencia();
+  }).catch(err => { anotarError(err); toast('No se pudo leer la foto. Prueba con otra en JPG o PNG.', 5000); }).finally(() => setTimeout(() => URL.revokeObjectURL(u), 2000));
+});
+$('ref-lienzo').addEventListener('click', e => {
+  if (!ref.lum) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  ref.cara.x = (e.clientX - r.left) / r.width * ref.w; ref.cara.y = (e.clientY - r.top) / r.height * ref.h;
+  analizarReferencia();
+});
+$('ref-radio').addEventListener('input', analizarReferencia);
+for (const id of ['ref-az', 'ref-el']) $(id).addEventListener('input', syncRefTextos);
+$('b-referencia').addEventListener('click', () => { const d = $('referencia'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('ref-cerrar').addEventListener('click', () => { const d = $('referencia'); if (d.close) d.close(); else d.removeAttribute('open'); });
+// Arma el esquema: modelo en el centro mirando a la cámara, y cada luz donde dice la propuesta, apuntando a la cara.
+function esquemaDesdeFoto(o) {
+  const sala = Object.assign({}, N.SALA_DEF), sx = Math.round(sala.ancho / 2), sy = Math.round(sala.largo * .5), hCara = Math.round(170 * .92);
+  const items = []; let id = 0;
+  const mk = (type, x, y, extra) => { const t = T[type]; items.push(Object.assign({ id: ++id, type, x: clamp(x, 20, sala.ancho - 20), y: clamp(y, 20, sala.largo - 20), z: N.alturaDef(type), rot: 0, tilt: 0, s: t.s, label: t.label, detail: '', beam: !!t.beam, len: t.beam ? t.beam.len : 0 }, extra || {})); return items[items.length - 1]; };
+  const luz = (az, el, dist, mod, label, detail) => { const c = RF.colocar(az, el, dist, sx, sy, hCara); return mk('strobe', c.x, c.y, { z: clamp(c.z, 20, sala.alto - 10), rot: c.rot, tilt: c.tilt, model: POR_TIPO.strobe, mod, label, detail, len: Math.round(dist * .9) }); };
+  mk('bg', sx, sy - 230, { s: 1.6, label: 'Fondo', detail: o.fondo ? 'claro' : '' });
+  mk('subject', sx, sy, { rot: 180, label: 'Modelo', z: 0 });
+  const cam = mk('camera', sx, sy + 300, { model: CAM_DEF, label: T.camera.label }); ponerLente(cam);
+  const DIST = { suave: 130, media: 180, dura: 260 }, MOD = { suave: 'gen-octa-120', media: 'gen-softbox-60x90', dura: 'gen-reflector-18' };
+  const lado = o.az >= 0 ? 1 : -1;
+  const clave = luz(o.az, o.el, DIST[o.dureza], MOD[o.dureza], 'Luz principal', RF.patron(o.az, o.el).split(' (')[0] + ' · ' + Math.abs(o.az) + '°');
+  let relleno = null;
+  if (o.relleno === 'reflector') { const c = RF.colocar(-lado * 70, 0, 110, sx, sy, hCara); mk('reflector', c.x, c.y, { rot: c.rot, label: 'Reflector', detail: 'relleno' }); }
+  if (o.relleno === 'luz') relleno = luz(-lado * 15, 5, 220, 'gen-softbox-60x90', 'Relleno', 'cerca de la cámara');
+  const fondo = o.fondo ? mk('strobe', sx + 70 * lado, sy - 140, { z: 90, rot: -lado * 20, tilt: 5, model: POR_TIPO.strobe, mod: 'gen-reflector-18', label: 'Luz de fondo', detail: 'al fondo', len: 120 }) : null;
+  const contras = [];
+  if (o.contraIzq) contras.push(luz(-140, 15, 190, 'gen-strip-30x120', 'Contra izquierda', 'borde de luz'));
+  if (o.contraDer) contras.push(luz(140, 15, 190, 'gen-strip-30x120', 'Contra derecha', 'borde de luz'));
+  return { doc: { version: N.VERSION, title: 'Desde foto de referencia', grid: true, sala, ajustes: { iso: 100, obturador: 125 }, tomas: [], items }, ids: { clave: clave.id, relleno: relleno && relleno.id, fondo: fondo && fondo.id, contras: contras.map(c => c.id) } };
+}
+$('ref-crear').addEventListener('click', async () => {
+  if (!ref.analisis || !await confirmarSiSucio()) return;
+  const o = { az: +$('ref-az').value, el: +$('ref-el').value, dureza: $('ref-dureza').value, relleno: $('ref-relleno').value, fondo: $('ref-fondo').checked, contraIzq: $('ref-contra-izq').checked, contraDer: $('ref-contra-der').checked };
+  crearDesdeFoto(o, ref.analisis ? ref.analisis.pasos : 2);
+  const dl = $('referencia'); if (dl.close) dl.close(); else dl.removeAttribute('open');
+  toast('Esquema armado desde la foto. Es un punto de partida: ajusta potencias y posiciones con lo que ves en el 3D.', 6000);
+});
+function crearDesdeFoto(o, pasos) {
+  const { doc: d } = esquemaDesdeFoto(o);
+  cargar(d, null); marcar(true); recordarUltimo(null);
+  // Potencias: la principal da f/8 en la cara (ISO 100, 1/125); el relleno queda los pasos de contraste debajo; fondo y contras, un paso abajo.
+  const ajustar = (it, objetivo) => { const l = medir(), x = l && l.porLuz.find(p => p.id === it.id); if (x && x.N > 0) it.pasos = clamp(Math.round(2 * Math.log2(objetivo / x.N) * 3) / 3, -7, 0); else it.pasos = -2; };
+  const clave = doc.items.find(i => i.label === 'Luz principal'); ajustar(clave, 8);
+  for (const it of doc.items) if (esLuz(it) && it !== clave) ajustar(it, it.label === 'Relleno' ? 8 / Math.pow(2, Math.min(3, Math.max(.5, pasos)) / 2) : 8 / Math.SQRT2);
+  changed(); syncPanel();
 }
 
 
@@ -2716,8 +2791,6 @@ $('act-descargar').addEventListener('click', async () => {
 });
 $('act-estado').textContent = 'Versión ' + (VER ? VER.VERSION : '?');
 
-// Versión pública (gratis): lo de Pro se avisa y se queda en la app de escritorio con licencia.
-function abrirPro(motivo) { toast((motivo ? motivo + ' ' : '') + 'Lo trae Lighting Diagram Pro, la app de escritorio con licencia.', 6000); }
 
 /* ---------- Arranque ---------- */
 function arranqueNormal() {

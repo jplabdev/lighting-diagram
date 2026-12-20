@@ -4,7 +4,6 @@
 // abrir un esquema .ldiagram con doble clic desde el Explorador o el gestor de archivos (una sola instancia de la app) y
 // actualizarse sola con versiones firmadas (updater). Los permisos exactos están en capabilities/default.json.
 
-
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
@@ -130,10 +129,6 @@ pub fn run() {
         })
         .manage(Inicial(Mutex::new(inicial)))
         .manage(Pendiente(Mutex::new(None)))
-        .setup(|app| {
-            let _ = app;
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             archivo_inicial,
             buscar_actualizacion,

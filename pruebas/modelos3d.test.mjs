@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { cargar } from '../herramientas/render.mjs';
 import { entradas, crearModelo } from '../herramientas/lista-modelos.mjs';
 const ctx = cargar(), { THREE, LightingDiagramModelos: M, LightingDiagramEquipo: E, LightingDiagramFormas: F, LightingDiagram3D: V } = ctx;
-// Un equipo con generador aparte, si el catálogo trae alguno (la versión gratis no).
+// Un equipo con generador aparte, si el catálogo trae alguno .
 const GENERADOR = (E.luces.find(l => F.luces[l.id] && F.luces[l.id].forma === 'generador') || {}).id;
 const caja = o => { o.updateMatrixWorld(true); return new THREE.Box3().expandByObject(o, true); };
 const tris = o => { let n = 0; o.traverse(m => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };

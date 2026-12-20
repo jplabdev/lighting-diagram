@@ -65,7 +65,7 @@ jobs:
         working-directory: app
         run: npx --yes @tauri-apps/cli@2.13.1 icon ../docs/icono.svg -o src-tauri/icons
 
-      - name: Pruebas de Rust (licencia, actualizador)
+      - name: Pruebas de Rust (actualizador)
         working-directory: app/src-tauri
         run: cargo test
 
@@ -131,7 +131,7 @@ jobs:
         working-directory: app
         run: npx --yes @tauri-apps/cli@2.13.1 icon ../docs/icono.svg -o src-tauri/icons
 
-      - name: Pruebas de Rust (licencia, actualizador)
+      - name: Pruebas de Rust (actualizador)
         working-directory: app/src-tauri
         run: cargo test
 

@@ -62,8 +62,7 @@ function dibujar(ctx, datos, imagenes = {}) {
   // Cabecera
   ctx.fillStyle = ACENTO; ctx.fillRect(M, M - 8, 56, 6);
   letra(ctx, 40, 700); ctx.fillStyle = TINTA; ctx.fillText(cortar(ctx, datos.titulo || 'Esquema de iluminación', W - 260), M, M + 38);
-  // Versión gratis: el nombre de la app arriba y una marca abajo. Pro: solo «ficha del set».
-  letra(ctx, 18); ctx.fillStyle = GRIS; ctx.textAlign = 'right'; ctx.fillText(imagenes.gratis ? 'lighting-diagram · ficha del set' : 'ficha del set', M + W, M + 30); ctx.textAlign = 'left';
+  letra(ctx, 18); ctx.fillStyle = GRIS; ctx.textAlign = 'right'; ctx.fillText('ficha del set', M + W, M + 30); ctx.textAlign = 'left';
   letra(ctx, 20); ctx.fillStyle = GRIS; ctx.fillText(cortar(ctx, datos.sub || '', W), M, M + 72);
   if (datos.lectura) { letra(ctx, 22, 600); ctx.fillStyle = TINTA; ctx.fillText(cortar(ctx, datos.lectura, W), M, M + 104); }
   let y = M + 128;
@@ -130,8 +129,7 @@ function dibujar(ctx, datos, imagenes = {}) {
   }
   // Pie
   letra(ctx, 15); ctx.fillStyle = GRIS;
-  ctx.fillText(cortar(ctx, datos.pie || 'Lecturas estimadas para planear: confírmalas con el fotómetro en el set.', imagenes.gratis ? W * .55 : W), M, ALTO - M);
-  if (imagenes.gratis) { ctx.textAlign = 'right'; ctx.fillStyle = '#9aa1ab'; ctx.fillText('Hecho con Lighting Diagram · versión gratis', M + W, ALTO - M); ctx.textAlign = 'left'; }
+  ctx.fillText(cortar(ctx, datos.pie || 'Lecturas estimadas para planear: confírmalas con el fotómetro en el set.', W), M, ALTO - M);
   return { omitidas };
 }
 
