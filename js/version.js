@@ -5,7 +5,7 @@
  * Checking for updates is the ONLY network use, and only when you ask: it asks GitHub for the latest public release. */
 (function (raiz) {
 'use strict';
-const VERSION = '1.0.0-1';
+const VERSION = '1.1.0';
 const REPO = 'jplabdev/lighting-diagram';
 /** Dirección pública donde se abren los enlaces «solo ver» (Compartir). Vacía hasta publicar la 1.0 con el OK de JP. */
 const VISOR = '';
