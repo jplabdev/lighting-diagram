@@ -43,7 +43,7 @@ const dir = mkdtempSync(join(tmpdir(), 'ld-seg-'));
 const nav = await chromium.launch(process.env.LD_CHROMIUM ? { executablePath: process.env.LD_CHROMIUM, args: ['--no-sandbox', '--use-angle=swiftshader'] } : {});
 let fallas = 0;
 async function pagina() {
-  const p = await nav.newPage(), errores = [];
+  const p = await nav.newPage({ locale: 'es-MX' }), errores = []; // en español, como lo revisan los avisos
   p.on('pageerror', e => errores.push(e.message));
   p.on('dialog', d => { if (!['confirm', 'beforeunload'].includes(d.type())) errores.push('diálogo: ' + d.message()); d.accept(); });
   return [p, errores];

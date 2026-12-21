@@ -550,3 +550,6 @@ body.modo-ver #avisos-custom { display: none !important; }
 #w-plano .pasos label input { flex: 1; min-width: 0; width: 100%; }
 #compartir-qr-png[hidden] { display: none; }
 
+/* Idioma de la interfaz (Ayuda → Idioma y pantalla de inicio) */
+.menu-idioma select { margin-left: auto; padding: 1px 4px; border: 1px solid #3a3a3a; border-radius: 4px; background: #1e1e1e; color: var(--tx-1); font: 12px var(--ui-font); }
+.inicio-idioma select { padding: 1px 4px; border: 1px solid var(--borde-suave, #3a3a3a); border-radius: 4px; background: transparent; color: var(--tx-1); font: inherit; }

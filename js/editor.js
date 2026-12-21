@@ -17,6 +17,9 @@
 const raizEditor = document.getElementById('esq');
 if (!raizEditor) return;
 const $ = id => document.getElementById(id);
+// Idioma (js/idioma.js): _t traduce un texto completo; lo que aparece en la página se traduce solo.
+const IDI = window.LightingDiagramIdioma || { t: s => s, actual: 'es', locale: LOCAL };
+const _t = IDI.t, LOCAL = IDI.locale || LOCAL;
 // Errores de esta sesión para el informe de «Probar este equipo» (los últimos 20). Solo el nombre del archivo, nunca la ruta:
 // en Windows la ruta trae el nombre de usuario.
 const ERRORES = [];
@@ -313,7 +316,7 @@ function figura(t, it) {
 /* Cámara: el cono es el ángulo de visión horizontal real, según el ancho del sensor del modelo. */
 const camDe = it => CAM[it.model] || CAM[CAM_DEF];
 const cropDe = cam => cam.crop || 36 / cam.sensor; // factor de recorte respecto a full frame (36 mm)
-const nombreModelo = it => it.type === 'camera' ? camDe(it).nombre : it.type === 'table' ? muebleDe(it).nombre : (LUZ[it.model] || {}).nombre || T[it.type].label;
+const nombreModelo = it => _t(it.type === 'camera' ? camDe(it).nombre : it.type === 'table' ? muebleDe(it).nombre : (LUZ[it.model] || {}).nombre || T[it.type].label);
 /* Muebles: medidas reales del catálogo; «Tamaño» las escala (1,3 = tamaño real). */
 const muebleDe = it => MUEBLE[it.model] || MUEBLE[MUEBLE_DEF];
 // CAM 1, CAM 2…: en el orden en que están en el esquema.
@@ -392,7 +395,16 @@ const byId = id => doc.items.find(i => i.id === id);
 const nextId = () => doc.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
 const pushHist = s => { hist.push(s || snapshot()); if (hist.length > 60) hist.shift(); };
 
-function sample() {
+// Un esquema nuevo (ejemplo, plantilla o desde foto) se arma en el idioma de la interfaz: título, nombres y detalles.
+// Los esquemas que ya existen no se tocan.
+function enIdioma(d) {
+  if (IDI.actual === 'es' || !d) return d;
+  d.title = _t(d.title || '');
+  for (const it of d.items || []) { if (it.label) it.label = _t(it.label); if (it.detail) it.detail = _t(it.detail); }
+  return d;
+}
+function sample() { return enIdioma(sample_()); }
+function sample_() {
   const mk = (id, type, x, y, rot, label, detail, extra) => { const t = T[type]; return Object.assign({ id, type, x, y, z: N.alturaDef(type), rot, tilt: 0, s: t.s, label, detail: detail || '', beam: !!t.beam, len: t.beam ? t.beam.len : 0 }, extra || {}); };
   // El ejemplo está pensado para una sala de 12 × 8 m (el tamaño del lienzo de siempre).
   return { version: N.VERSION, title: 'Retrato con luz principal (ejemplo)', grid: true, sala: Object.assign({}, N.SALA_V1), ajustes: { iso: 100, obturador: 125 }, tomas: [], items: [
@@ -605,7 +617,7 @@ $('pl-sala').addEventListener('click', () => {
   doc.sala = N.normalizarSala({ ancho: Math.round(w), largo: Math.round(h), alto: doc.sala.alto }, doc.sala);
   p.x = Math.round((doc.sala.ancho - p.ancho) / 2); p.y = Math.round((doc.sala.largo - p.alto) / 2);
   const movidos = N.acomodar(doc.items, doc.sala); syncSala(); changed(); pintarPlano();
-  toast(`Sala de ${N.textoSala(doc.sala)}, como el plano.` + (movidos ? ` ${movidos === 1 ? 'Un elemento quedaba fuera y se acomodó' : movidos + ' elementos quedaban fuera y se acomodaron'}.` : ''), 5000);
+  toast(_t(`Sala de ${N.textoSala(doc.sala)}, como el plano.`) + (movidos ? ' ' + _t(movidos === 1 ? 'Un elemento quedaba fuera y se acomodó.' : movidos + ' elementos quedaban fuera y se acomodaron.') : ''), 5000);
 });
 $('pl-quitar').addEventListener('click', () => { pushHist(); doc.plano = null; changed(); pintarPlano(); });
 
@@ -725,6 +737,7 @@ function pintarNatural() {
   $('o-natural').textContent = (sol.pos.altura > 0 ? `El sol está a ${Math.round(sol.pos.altura)}° de altura y viene ${SOL.rumbo(sol.pos.azimut).replace(/^el /, 'del ')} (${Math.round(sol.pos.azimut)}°), unos ${sol.kelvin} K.` : 'El sol está bajo el horizonte: por las ventanas entra poca luz.')
     + (d && d.salida ? ` Sale a las ${d.salida} y se pone a las ${d.puesta}; luz dorada hasta las ${d.doradaManana || '—'} y desde las ${d.doradaTarde || '—'}.` : '')
     + (ventanas.length ? ` Entra sol directo por ${conSol} de ${ventanas.length} ventana${ventanas.length === 1 ? '' : 's'}${enCara ? ' y le da en la cara al modelo' : ''}.` : ' Agrega una ventana para ver por dónde entra.');
+  $('o-natural').textContent = _t($('o-natural').textContent);
 }
 function cambiarNatural(campo, valor) {
   pushHist();
@@ -998,15 +1011,19 @@ function labelSvg(it) {
   return `<g pointer-events="none" transform="translate(${it.x} ${baseY + 10 * u + dy}) scale(${u})"><rect x="${-w / 2}" y="0" width="${w}" height="${h}" rx="3" fill="#fff" fill-opacity=".95" stroke="#dfe2e6"/><rect x="${-w / 2}" y="0" width="2.5" height="${h}" fill="#2a2d33" opacity=".75"/>${txt}</g>`;
 }
 /* La planta es la sala vista desde arriba: 1 unidad = 1 cm. Cuadrícula de 50 cm con líneas más marcadas cada metro. */
-function scene(exp) {
+// La planta para exportar (PNG, ficha, comparar) es texto SVG que no pasa por la página: sus rótulos se traducen aquí.
+const desEsc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const svgEnIdioma = x => (IDI.actual === 'es' ? x : x.replace(/>([^<>]*\p{L}[^<>]*)</gu, (m, t) => '>' + esc(_t(desEsc(t))) + '<'));
+function scene(exp) { const x = scene_(exp); return exp ? svgEnIdioma(x) : x; }
+function scene_(exp) {
   const W = doc.sala.ancho, H = doc.sala.largo, u = escalaUI();
-  const date = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date().toLocaleDateString(LOCAL, { day: 'numeric', month: 'long', year: 'numeric' });
   const fina = W <= 1500 && H <= 1500 ? `<pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#e9ecf0" stroke-width="${u}"/></pattern>` : '';
   const defs = `<defs>${fina}<pattern id="grid1m" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#d9dde3" stroke-width="${1.3 * u}"/></pattern><clipPath id="recorte-sala"><rect width="${W}" height="${H}"/></clipPath></defs>`;
   const cuad = doc.grid ? (fina ? `<rect width="${W}" height="${H}" fill="url(#grid)"/>` : '') + `<rect width="${W}" height="${H}" fill="url(#grid1m)"/>` : '';
   const paredes = `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#9aa1ad" stroke-width="${4 * u}"/>`;
   // Rótulo de plano: título, y debajo una línea fina con fecha y medidas.
-  const head = `<g pointer-events="none" transform="scale(${u})"><text x="34" y="54" font-family="${FF}" font-size="24" font-weight="600" letter-spacing="-.4" fill="#1c1f24">${esc(doc.title || 'Esquema de iluminación')}</text><line x1="34" y1="66" x2="94" y2="66" stroke="#1c1f24" stroke-width="2"/><text x="34" y="84" font-family="${FF}" font-size="11.5" letter-spacing=".6" fill="#7a808c">ESQUEMA DE ILUMINACIÓN · ${esc(date.toUpperCase())} · SALA ${esc(N.textoSala(doc.sala).toUpperCase())}</text></g>`;
+  const head = `<g pointer-events="none" transform="scale(${u})"><text x="34" y="54" font-family="${FF}" font-size="24" font-weight="600" letter-spacing="-.4" fill="#1c1f24">${esc(doc.title || 'Esquema de iluminación')}</text><line x1="34" y1="66" x2="94" y2="66" stroke="#1c1f24" stroke-width="2"/><text x="34" y="84" font-family="${FF}" font-size="11.5" letter-spacing=".6" fill="#7a808c">${esc(_t(`ESQUEMA DE ILUMINACIÓN · ${date} · SALA ${N.textoSala(doc.sala)}`).toUpperCase())}</text></g>`;
   // Escala gráfica de 1 m abajo a la derecha.
   const regla = `<g pointer-events="none" transform="translate(${W - 24 * u - 100} ${H - 22 * u})"><path d="M0 0H100M0 ${-6 * u}V${6 * u}M100 ${-6 * u}V${6 * u}" stroke="#6b7280" stroke-width="${2 * u}" fill="none"/><text x="50" y="${-10 * u}" text-anchor="middle" font-family="${FF}" font-size="${12 * u}" fill="#6b7280">1 m</text></g>`;
   ultimaLectura = medir();
@@ -1309,7 +1326,7 @@ function preguntaPropia(texto, si) {
     if (d.showModal) d.showModal(); else d.setAttribute('open', ''); no.focus();
   });
 }
-const confirmar = async (texto, si) => { if (!NAT.activo) return window.confirm(texto); const r = await NAT.preguntar(texto, si); return r === null ? preguntaPropia(texto, si) : r; };
+const confirmar = async (texto, si) => { texto = _t(texto); si = si && _t(si); if (!NAT.activo) return window.confirm(texto); const r = await NAT.preguntar(texto, si); return r === null ? preguntaPropia(texto, si) : r; };
 if (NAT.activo) NAT.alCerrar(async () => !dirty || await confirmar('Hay cambios sin guardar. ¿Cerrar de todos modos?', 'Cerrar sin guardar'));
 else window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1522,7 +1539,7 @@ $('f-fuente').addEventListener('change', e => cambiar('fuente', e.target.value =
 $('f-persona').innerHTML = Object.entries(PERS).map(([id, p]) => `<option value="${esc(id)}">${esc(p.nombre)}</option>`).join('');
 $('f-persona').addEventListener('change', e => { // cambia de persona: toma su estatura y, si el nombre era el de serie, también el nombre
   const it = byId(selId), p = PERS[e.target.value]; if (!it || it.type !== 'subject' || !p) return;
-  pushHist(); const antes = PERS[it.persona || PERS_DEF]; if (!it.label || it.label === 'Modelo' || (antes && it.label === antes.nombre)) it.label = p.nombre;
+  pushHist(); const antes = PERS[it.persona || PERS_DEF]; if (!it.label || it.label === 'Modelo' || it.label === _t('Modelo') || (antes && (it.label === antes.nombre || it.label === _t(antes.nombre)))) it.label = _t(p.nombre);
   it.persona = e.target.value; it.estatura = p.estatura || 170; changed(); syncPanel();
 });
 /* ---------- Esqueleto y poses propias ---------- */
@@ -1658,7 +1675,7 @@ $('f-model').addEventListener('change', e => {
     else if (tipoAntes === 'tube' || !aceptaGel(it)) delete it.color;
     if (tipoAntes !== it.type) { it.len = haz(it).len; it.s = T[it.type].s; }
   }
-  if (!it.label || it.label === viejo || it.label === T[tipoAntes].label) it.label = nombreModelo(it);
+  if (!it.label || it.label === viejo || it.label === T[tipoAntes].label || it.label === _t(T[tipoAntes].label)) it.label = nombreModelo(it);
   $('f-label').value = it.label;
   changed(); syncPanel();
 });
@@ -1768,10 +1785,10 @@ function agregar(type, op = {}) {
   pushHist();
   const n = doc.items.length % 6 * 18;
   const it = { id: nextId(), type, x: clamp(doc.sala.ancho / 2 + n, 0, doc.sala.ancho), y: clamp(doc.sala.largo / 2 + n, 0, doc.sala.largo), z: N.alturaDef(type, t.kind),
-    rot: 0, tilt: 0, s: t.s, label: t.label, detail: '', beam: !!t.beam, len: t.beam ? t.beam.len : 0, padre: null };
+    rot: 0, tilt: 0, s: t.s, label: _t(t.label), detail: '', beam: !!t.beam, len: t.beam ? t.beam.len : 0, padre: null };
   if (type === 'camera') { it.model = CAM[op.model] ? op.model : CAM_DEF; ponerLente(it, op.lens); it.label = nombreModelo(it); it.apertura = 5.6; }
   if (type === 'table') { it.model = MUEBLE[op.model] ? op.model : MUEBLE_DEF; it.label = nombreModelo(it); }
-  if (type === 'subject') { it.pose = 'pie'; it.estatura = 170; const p = PERS[op.persona]; if (p) { it.persona = op.persona; it.estatura = p.estatura || 170; it.label = p.nombre; } }
+  if (type === 'subject') { it.pose = 'pie'; it.estatura = 170; const p = PERS[op.persona]; if (p) { it.persona = op.persona; it.estatura = p.estatura || 170; it.label = _t(p.nombre); } }
   if (conSoporte(it)) it.soporte = soporteDef(it);
   if (TIPOS_LUZ.includes(type)) { it.model = LUZ[op.model] && LUZ[op.model].tipo === type ? op.model : POR_TIPO[type]; if (!t.labelFijo || op.model) it.label = nombreModelo(it); }
   if (esOmni(it)) it.color = t.beam.color || COLOR_TUBO_DEF;
@@ -1802,7 +1819,7 @@ const CATALOGO = (() => {
     ...Object.values(LEN).map(l => ({ k: 'lente', id: l.id, nombre: l.nombre, marca: l.marca, sub: `Lente · ${l.min === l.max ? l.min : l.min + '-' + l.max} mm` })),
     ...Object.entries(PERS).map(([id, p]) => ({ k: 'persona', id, nombre: p.nombre, marca: 'Personas', sub: `Persona · ${metrosTxt(p.estatura || 170)}`, extra: 'modelo maniqui gente' })),
     ...[...mods.values()].map(m => ({ k: 'mod', id: m.id, nombre: m.nombre, marca: m.marca, sub: `Modificador · ${NOM_MOD[m.tipo]}${m.montura ? ' · ' + m.montura : ''}` }))
-  ].map(e => Object.assign(e, { busca: sinAcentos(`${e.marca} ${e.nombre} ${e.sub} ${e.id} ${e.extra || ''}`) }));
+  ].map(e => Object.assign(e, { busca: sinAcentos(`${e.marca} ${e.nombre} ${e.sub} ${e.id} ${e.extra || ''}` + (IDI.actual !== 'es' ? ` ${_t(e.marca)} ${_t(e.nombre)} ${_t(e.sub)}` : '')) }));
 })();
 const entradaDe = (k, id) => CATALOGO.find(e => e.k === k && e.id === id);
 // Usar una entrada: cámaras y luces se agregan; un lente o modificador se pone en lo elegido si encaja, o se agrega con su cámara o luz.
@@ -1877,7 +1894,7 @@ const CATEGORIAS = [
 ].concat(GENERICOS.some(g => g[0] === 'propios') ? [['propios', 'Mis objetos']] : []);
 const catDe = e => e.k === 'cam' ? 'camaras' : e.k === 'lente' ? 'lentes' : e.k === 'luz' ? 'luces' : e.k === 'mod' ? 'mods' : e.k === 'persona' ? 'set'
   : e.k === 'mueble' ? (MUEBLE[e.id] && MUEBLE[e.id].grupo === 'Video y monitoreo' ? 'video' : 'muebles') : e.cat;
-const ENTRADAS = CATALOGO.concat(GENERICOS.map(([cat, type, nombre, sub]) => ({ k: 'tipo', id: type, cat, nombre, marca: 'Genérico', sub, busca: sinAcentos(nombre + ' ' + sub) })));
+const ENTRADAS = CATALOGO.concat(GENERICOS.map(([cat, type, nombre, sub]) => ({ k: 'tipo', id: type, cat, nombre, marca: 'Genérico', sub, busca: sinAcentos(nombre + ' ' + sub + (IDI.actual !== 'es' ? ' ' + _t(nombre) + ' ' + _t(sub) : '')) })));
 const SUBTIPO_LUZ = [['', 'Todas'], ['flash', 'Flash'], ['strobe', 'Estrobo'], ['cob', 'LED COB'], ['panel', 'Panel'], ['tube', 'Tubo']];
 let catAct = 'luces', catMarca = '', catSub = '';
 try { const c = localStorage.getItem('lighting-diagram:cat'); if (CATEGORIAS.some(x => x[0] === c)) catAct = c; } catch (_) { }
@@ -1925,7 +1942,7 @@ function pintarCatalogo() {
   const q = sinAcentos($('buscar').value).trim();
   $('cat-tabs').innerHTML = CATEGORIAS.map(([id, nombre]) => {
     const n = id === 'mio' ? leerMio().length : ENTRADAS.filter(e => catDe(e) === id).length;
-    return `<button type="button" role="tab" data-cat="${id}" aria-selected="${!q && id === catAct}" title="${esc(nombre)} (${n})">${miniatura(MINI_CAT[id]) || (ICO ? ICO.svg(ICO_CAT[id] || 'caja') : '')}${esc(nombre.replace(' y modelo', '').replace('Control de luz', 'Control').replace('Modificadores', 'Modific.'))}<small>${n}</small></button>`;
+    return `<button type="button" role="tab" data-cat="${id}" aria-selected="${!q && id === catAct}" title="${esc(_t(nombre))} (${n})">${miniatura(MINI_CAT[id]) || (ICO ? ICO.svg(ICO_CAT[id] || 'caja') : '')}${esc(nombre.replace(' y modelo', '').replace('Control de luz', 'Control').replace('Modificadores', 'Modific.'))}<small>${n}</small></button>`;
   }).join('');
   const sel = selId == null ? null : byId(selId);
   let lista, ctx = '';
@@ -2087,7 +2104,7 @@ function escribirBiblio(a) {
 }
 const recordarUltimo = id => { try { if (id) localStorage.setItem(CLAVE_ULTIMO, id); else localStorage.removeItem(CLAVE_ULTIMO); } catch (_) { } };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const fechaCorta = ms => new Date(ms).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fechaCorta = ms => new Date(ms).toLocaleString(LOCAL, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function pintarBiblio() {
   const lista = leerBiblio().sort((a, b) => (b.updated || 0) - (a.updated || 0));
   $('biblio-vacia').hidden = lista.length > 0;
@@ -2113,7 +2130,7 @@ function guardar(auto) {
   // En la app, cada «Guardar» deja además una copia en Documentos/lighting-diagram/esquemas.
   if (NAT.activo) NAT.respaldo(`${slug()}-${esquemaId}.ldiagram`, JSON.stringify(copia, null, 1)).catch(() => { if (auto !== true) toast('Quedó guardado en la app, pero no se pudo dejar la copia en Documentos/lighting-diagram. Usa «Guardar archivo…» para tener una copia aparte.', 6000); });
   dirty = false; borrarRecuperacion();
-  estado((auto === true ? 'Guardado automático ' : 'Guardado en este navegador ') + new Date(ahora).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }), 'ok');
+  estado((auto === true ? 'Guardado automático ' : 'Guardado en este navegador ') + new Date(ahora).toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' }), 'ok');
   pintarBiblio();
   return true;
 }
@@ -2314,7 +2331,7 @@ function datosFicha() {
   });
   const camaras = doc.items.filter(i => i.type === 'camera').map(c => `CAM ${numCam(c)} · ${camDe(c).nombre} · ${lenteDe(c).nombre}${lenteDe(c).min !== lenteDe(c).max ? ` a ${Math.round(c.focal)} mm` : ''} · f/${String(c.apertura || 5.6).replace('.', ',')} · ISO ${doc.ajustes.iso} · 1/${doc.ajustes.obturador}`);
   const g = listaEquipo(), orden = ['Cámaras', 'Luces', 'Modificadores', 'Soportes', 'Control de luz', 'Fondos', 'Muebles y props', 'Video y monitoreo', 'Personas', 'Seguridad'];
-  const fecha = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fecha = new Date().toLocaleDateString(LOCAL, { day: 'numeric', month: 'long', year: 'numeric' });
   return { titulo: doc.title || 'Esquema de iluminación', sub: `${fecha} · Sala ${N.textoSala(doc.sala)} · ISO ${doc.ajustes.iso} · 1/${doc.ajustes.obturador}`,
     lectura: lec ? `Lectura en la cara: ${FO.textoF(lec.total)}${lec.proporcion ? ` · proporción ${String(Math.round(lec.proporcion * 10) / 10).replace('.', ',')}:1 (${String(Math.round(lec.pasos * 10) / 10).replace('.', ',')} pasos)` : ''}` : '',
     luces, camaras: camaras.concat(doc.resultado && textoExif(doc.resultado.exif) ? ['Foto del resultado: ' + textoExif(doc.resultado.exif)] : []), equipo: orden.filter(k => g.has(k)).map(k => [k, [...g.get(k)]]), tomas: doc.tomas.map(textoToma) };
@@ -2474,7 +2491,7 @@ function esquemaDesdeFoto(o) {
   const contras = [];
   if (o.contraIzq) contras.push(luz(-140, 15, 190, 'gen-strip-30x120', 'Contra izquierda', 'borde de luz'));
   if (o.contraDer) contras.push(luz(140, 15, 190, 'gen-strip-30x120', 'Contra derecha', 'borde de luz'));
-  return { doc: { version: N.VERSION, title: 'Desde foto de referencia', grid: true, sala, ajustes: { iso: 100, obturador: 125 }, tomas: [], items }, ids: { clave: clave.id, relleno: relleno && relleno.id, fondo: fondo && fondo.id, contras: contras.map(c => c.id) } };
+  return { doc: enIdioma({ version: N.VERSION, title: 'Desde foto de referencia', grid: true, sala, ajustes: { iso: 100, obturador: 125 }, tomas: [], items }), ids: { clave: clave.id, relleno: relleno && relleno.id, fondo: fondo && fondo.id, contras: contras.map(c => c.id) } };
 }
 $('ref-crear').addEventListener('click', async () => {
   if (!ref.analisis || !await confirmarSiSucio()) return;
@@ -2488,8 +2505,8 @@ function crearDesdeFoto(o, pasos) {
   cargar(d, null); marcar(true); recordarUltimo(null);
   // Potencias: la principal da f/8 en la cara (ISO 100, 1/125); el relleno queda los pasos de contraste debajo; fondo y contras, un paso abajo.
   const ajustar = (it, objetivo) => { const l = medir(), x = l && l.porLuz.find(p => p.id === it.id); if (x && x.N > 0) it.pasos = clamp(Math.round(2 * Math.log2(objetivo / x.N) * 3) / 3, -7, 0); else it.pasos = -2; };
-  const clave = doc.items.find(i => i.label === 'Luz principal'); ajustar(clave, 8);
-  for (const it of doc.items) if (esLuz(it) && it !== clave) ajustar(it, it.label === 'Relleno' ? 8 / Math.pow(2, Math.min(3, Math.max(.5, pasos)) / 2) : 8 / Math.SQRT2);
+  const clave = doc.items.find(i => i.label === _t('Luz principal')); ajustar(clave, 8);
+  for (const it of doc.items) if (esLuz(it) && it !== clave) ajustar(it, it.label === _t('Relleno') ? 8 / Math.pow(2, Math.min(3, Math.max(.5, pasos)) / 2) : 8 / Math.SQRT2);
   changed(); syncPanel();
 }
 
@@ -2552,8 +2569,9 @@ function pintarLista() {
   $('lista-cuerpo').innerHTML = `<p class="sub">${esc(doc.title || 'Esquema de iluminación')} · Sala ${esc(N.textoSala(doc.sala))} · ISO ${doc.ajustes.iso} · 1/${doc.ajustes.obturador}${lec ? ' · lectura ' + esc(FO.textoF(lec.total)) : ''}</p>`
     + (secciones || '<p>El esquema está vacío.</p>')
     + (doc.tomas.length ? `<h3>Plan de tomas</h3><ol>${doc.tomas.map(t => `<li>${esc(textoToma(t))}</li>`).join('')}</ol>` : '');
-  $('lista').dataset.texto = [doc.title || 'Esquema de iluminación', ...orden.filter(k => g.has(k)).map(k => `\n${k}:\n` + [...g.get(k)].map(([txt, n]) => `- ${n} × ${txt}`).join('\n')),
-    ...(doc.tomas.length ? ['\nPlan de tomas:\n' + doc.tomas.map((t, i) => `${i + 1}. ${textoToma(t)}`).join('\n')] : [])].join('\n');
+  // El texto para copiar no pasa por la página: se traduce aquí (cada renglón y cada cosa).
+  $('lista').dataset.texto = [doc.title || _t('Esquema de iluminación'), ...orden.filter(k => g.has(k)).map(k => `\n${_t(k)}:\n` + [...g.get(k)].map(([txt, n]) => `- ${n} × ${_t(txt)}`).join('\n')),
+    ...(doc.tomas.length ? ['\n' + _t('Plan de tomas:') + '\n' + doc.tomas.map((t, i) => `${i + 1}. ${_t(textoToma(t))}`).join('\n')] : [])].join('\n');
 }
 $('b-lista').addEventListener('click', () => { pintarLista(); const d = $('lista'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
 $('lista-cerrar').addEventListener('click', () => { const d = $('lista'); if (d.close) d.close(); else d.removeAttribute('open'); });
@@ -2563,7 +2581,7 @@ $('lista-copiar').addEventListener('click', async () => {
 });
 
 let toastT;
-function toast(m, ms = 2800) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(m, ms = 2800) { const t = $('toast'); t.textContent = _t(m); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 /* ---------- Pantalla de inicio y actualizaciones ---------- */
 const VER = window.LightingDiagramVersion, PLANT = window.LightingDiagramPlantillas || [];
@@ -2610,7 +2628,7 @@ function textoEquipo() {
   const s = d ? { webgl2: d.webgl2, webgl: true, gpu: d.gpu, marca: d.marca } : sondaWebgl();
   const nav = navigator.userAgentData && navigator.userAgentData.brands ? navigator.userAgentData.brands.filter(b => !/not.a.brand/i.test(b.brand)).map(b => b.brand + ' ' + b.version).join(', ') : '';
   const l = [
-    `lighting-diagram ${VER ? VER.VERSION : '?'} · ${NAT.activo ? 'app de escritorio' : 'navegador'} · ${new Date().toLocaleString('es-MX')}`,
+    `lighting-diagram ${VER ? VER.VERSION : '?'} · ${NAT.activo ? 'app de escritorio' : 'navegador'} · ${new Date().toLocaleString(LOCAL)}`,
     `Navegador: ${nav || navigator.userAgent}`,
     `Pantalla: ${screen.width} × ${screen.height} a ${coma(window.devicePixelRatio || 1)}× · ventana ${innerWidth} × ${innerHeight}`
       + (navigator.hardwareConcurrency ? ` · ${navigator.hardwareConcurrency} hilos` : '') + (navigator.deviceMemory ? ` · memoria ≥ ${navigator.deviceMemory} GB` : ''),
@@ -2628,9 +2646,9 @@ function textoEquipo() {
 }
 function informe() {
   const g = leerGuion(), marca = { ok: '✓', falla: '✗' };
-  const pasos = GUION.map(([id, t], i) => { const r = g[id] || {}; return `${i + 1}. ${marca[r.r] || '·'} ${t}${r.nota ? ' — ' + r.nota : ''}`; });
-  const errs = ERRORES.map(e => `- ${e.t.toLocaleTimeString('es-MX')} ${e.m}${e.arch ? ' (' + e.arch + ')' : ''}`);
-  return [textoEquipo(), '', 'Guion:', ...pasos, '', 'Errores de esta sesión:', ...(errs.length ? errs : ['- ninguno'])].join('\n');
+  const pasos = GUION.map(([id, t], i) => { const r = g[id] || {}; return `${i + 1}. ${marca[r.r] || '·'} ${_t(t)}${r.nota ? ' — ' + r.nota : ''}`; });
+  const errs = ERRORES.map(e => `- ${e.t.toLocaleTimeString(LOCAL)} ${e.m}${e.arch ? ' (' + e.arch + ')' : ''}`);
+  return [textoEquipo(), '', 'Guion:', ...pasos, '', 'Errores de esta sesión:', ...(errs.length ? errs : ['- ninguno'])].map(r => _t(r)).join('\n');
 }
 function pintarDiag() {
   $('diag-equipo').textContent = textoEquipo();
@@ -2638,7 +2656,7 @@ function pintarDiag() {
   $('diag-guion').innerHTML = GUION.map(([id, t, ayuda]) => { const r = g[id] || {};
     return `<li data-paso="${id}" data-r="${esc(r.r || '')}"><span>${esc(t)}</span><select aria-label="Resultado: ${esc(t)}"><option value="">Sin probar</option><option value="ok"${r.r === 'ok' ? ' selected' : ''}>Bien</option><option value="falla"${r.r === 'falla' ? ' selected' : ''}>Falla</option></select>`
       + `<small>${esc(ayuda)}</small><input type="text" maxlength="200" placeholder="Nota (qué pasó, qué esperabas)" value="${esc(r.nota || '')}" aria-label="Nota: ${esc(t)}"></li>`; }).join('');
-  $('diag-errores').innerHTML = ERRORES.length ? ERRORES.map(e => `<li>${esc(e.t.toLocaleTimeString('es-MX'))} ${esc(e.m)}${e.arch ? ' (' + esc(e.arch) + ')' : ''}</li>`).join('') : '<li>Ninguno.</li>';
+  $('diag-errores').innerHTML = ERRORES.length ? ERRORES.map(e => `<li>${esc(e.t.toLocaleTimeString(LOCAL))} ${esc(e.m)}${e.arch ? ' (' + esc(e.arch) + ')' : ''}</li>`).join('') : '<li>Ninguno.</li>';
 }
 $('diag-guion').addEventListener('change', e => {
   const li = e.target.closest('li[data-paso]'); if (!li) return; const g = leerGuion(), r = g[li.dataset.paso] || {};
@@ -2722,7 +2740,7 @@ $('inicio-nuevo').addEventListener('click', async () => { if (!await confirmarSi
 $('inicio').addEventListener('click', async e => {
   const b = e.target.closest('[data-sala],[data-plantilla],[data-reciente]'); if (!b || !await confirmarSiSucio()) return;
   if (b.dataset.sala) { const [ancho, largo, alto] = b.dataset.sala.split('x').map(Number); cargar(Object.assign(blank(), { sala: { ancho, largo, alto } }), null, 'Esquema nuevo. Agrega elementos desde el catálogo.'); recordarUltimo(null); }
-  else if (b.dataset.plantilla) { const p = PLANT.find(x => x.id === b.dataset.plantilla); if (!p) return; cargar(p.doc(), null); marcar(true); recordarUltimo(null); }
+  else if (b.dataset.plantilla) { const p = PLANT.find(x => x.id === b.dataset.plantilla); if (!p) return; cargar(enIdioma(p.doc()), null); marcar(true); recordarUltimo(null); }
   else { const ent = leerBiblio().find(x => x.id === b.dataset.reciente); if (!ent) return; cargar(ent.doc, ent.id, 'Abierto desde «Mis esquemas»'); recordarUltimo(ent.id); }
   cerrarInicio();
 });
@@ -2792,6 +2810,18 @@ $('act-descargar').addEventListener('click', async () => {
 $('act-estado').textContent = 'Versión ' + (VER ? VER.VERSION : '?');
 
 
+/* ---------- Idioma (Ayuda → Idioma y pantalla de inicio) ---------- */
+// Cambiar de idioma recarga la página; lo que no se ha guardado queda como recuperación y se abre igual al volver.
+document.querySelectorAll('.sel-idioma').forEach(sel => {
+  sel.value = IDI.actual;
+  sel.addEventListener('change', () => {
+    if (sel.value === IDI.actual || !IDI.poner) return;
+    if (dirty) { guardarRecuperacion(); dirty = false; }
+    try { sessionStorage.setItem('lighting-diagram:idioma-desde', sel.id === 'inicio-idioma' ? 'inicio' : 'menu'); } catch (_) { }
+    IDI.poner(sel.value, true);
+  });
+});
+
 /* ---------- Arranque ---------- */
 function arranqueNormal() {
   let ultimo = null; try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch (_) { }
@@ -2806,13 +2836,16 @@ function arranqueNormal() {
   if (rec && (!rec.id || recDe) && (!recDe || rec.t > (recDe.updated || 0)) && JSON.stringify(rec.doc) !== (recDe ? JSON.stringify(recDe.doc) : '')) {
     try {
       cargar(rec.doc, recDe ? rec.id : null); marcar(true); guardarRecuperacion();
-      estado('Recuperado: cambios sin guardar de las ' + new Date(rec.t).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }), 'sucio');
+      estado('Recuperado: cambios sin guardar de las ' + new Date(rec.t).toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' }), 'sucio');
       setTimeout(() => toast('Se recuperaron los cambios que no alcanzaste a guardar. Guárdalos con Ctrl S o abre otro esquema para descartarlos.', 7000), 600);
     } catch (e) { anotarError(e); borrarRecuperacion(); }
   }
   ponerVista(vista);
   let verInicio = true, auto = false;
   try { verInicio = localStorage.getItem('lighting-diagram:inicio') !== '0'; auto = revisarAlAbrir(); } catch (_) { }
+  // Después de cambiar de idioma desde el menú se vuelve directo al esquema (desde Inicio, a Inicio).
+  let desde = null; try { desde = sessionStorage.getItem('lighting-diagram:idioma-desde'); sessionStorage.removeItem('lighting-diagram:idioma-desde'); } catch (_) { }
+  if (desde === 'menu') verInicio = false; else if (desde === 'inicio') verInicio = true;
   if (verInicio && location.hash !== '#pruebas') mostrarInicio();
   if (auto) buscarActualizacion(true);
 }

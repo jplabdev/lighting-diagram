@@ -14,7 +14,8 @@ const nav = await chromium.launch(process.env.LD_CHROMIUM ? { executablePath: pr
 let fallas = 0, total = 0;
 function revisar(nombre, ok, detalle = '') { total++; if (!ok) fallas++; console.log(`${ok ? 'bien ' : 'FALLA'}  ${nombre}${!ok && detalle ? ' · ' + detalle : ''}`); }
 async function pagina(opc = {}, hash = '#pruebas') {
-  const ctx = await nav.newContext(opc), p = await ctx.newPage(), errores = [];
+  // En español aunque el sistema esté en otro idioma (la app toma el del sistema si no hay uno guardado).
+  const ctx = await nav.newContext(Object.assign({ locale: 'es-MX' }, opc)), p = await ctx.newPage(), errores = [];
   p.on('pageerror', e => errores.push(e.message));
   p.on('dialog', d => { if (d.type() === 'beforeunload') return d.accept(); errores.push('diálogo: ' + d.message()); d.dismiss(); });
   await p.goto(BASE + hash); await p.waitForTimeout(700);

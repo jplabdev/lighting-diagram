@@ -27,6 +27,7 @@
 | **Dirigir a la persona** | 14 personas con cuerpo, peinado y ropa; 27 poses y un esqueleto para hacer las tuyas. |
 | **Planear video** | Hasta 8 cámaras en multivista, monitores en el set y una segunda pantalla para el cliente. No controla cámaras reales. |
 | **Salir con la lista** | Lista de equipo y plan de tomas, listos para imprimir o copiar. |
+| **En español o en inglés** | Ayuda → Idioma (o en la pantalla de inicio). Al abrir por primera vez toma el idioma del sistema. |
 
 ![El editor: catálogo, planta y propiedades](docs/img/editor.png)
 
@@ -180,18 +181,17 @@ Las marcas y los nombres de producto son de sus dueños y se usan solo para iden
 | **Direct the person** | 14 people with their own body, hair and clothes; 27 poses, and a skeleton to make your own. |
 | **Plan video** | Up to 8 cameras in multiview, on-set monitors and a second screen for the client. It does not control real cameras. |
 | **Leave with the list** | Gear list and shot list, ready to print or copy. |
-
-> The interface is in Spanish for now. Translations are welcome.
+| **In English or Spanish** | Help → Language (or on the start screen). The first time, it follows your system language. |
 
 ### Start in a minute
 
 1. Open the [online version](https://jplabdev.github.io/lighting-diagram/) or install the app.
 2. Pick a template: portrait, tabletop product or two-camera interview.
 3. Drag gear from the catalog into the set. Search by name: "AD600", "octa"…
-4. With a camera selected, press **Ver por esta cámara** (look through this camera).
-5. **Guardar** keeps it on this machine. **Guardar archivo** gives you a file to back up or share.
+4. With a camera selected, press **Look through this camera**.
+5. **Save** keeps it on this machine. **Save file** gives you a file to back up or share.
 
-The first time, five tips show you where everything is. Skip them, or see them again in **Ayuda → Ver guía otra vez** (Help → show the tour again).
+The first time, five tips show you where everything is. Skip them, or see them again in **Help → Show the guide again**.
 
 ### Shortcuts
 

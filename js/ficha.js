@@ -16,10 +16,12 @@ const FUENTE = "-apple-system,'Segoe UI',Inter,Roboto,Arial,Helvetica,sans-serif
 const TINTA = '#1d2025', GRIS = '#5f6672', LINEA = '#d9dce1', ACENTO = '#f2a900', FONDO_T = '#f3f4f6';
 /** Tamaño de la hoja en píxeles: A4 vertical a 150 ppp. / Page size: A4 portrait at 150 dpi. */
 const ANCHO = 1240, ALTO = 1754;
+// Idioma de la interfaz (js/idioma.js): todo texto de la hoja pasa por _t.
+const _t = t => (raiz.LightingDiagramIdioma ? raiz.LightingDiagramIdioma.t(t) : t);
 
 /** Corta el texto para que quepa en «max» píxeles (con «…»). */
 function cortar(ctx, t, max) {
-  t = String(t == null ? '' : t);
+  t = _t(String(t == null ? '' : t));
   if (ctx.measureText(t).width <= max) return t;
   let a = 0, b = t.length;
   while (a < b) { const m = Math.ceil((a + b) / 2); if (ctx.measureText(t.slice(0, m) + '…').width <= max) a = m; else b = m - 1; }
@@ -28,7 +30,7 @@ function cortar(ctx, t, max) {
 /** Parte un texto en renglones de «max» píxeles. */
 function renglones(ctx, t, max) {
   const out = []; let r = '';
-  for (const p of String(t || '').split(/\s+/)) {
+  for (const p of _t(String(t || '')).split(/\s+/)) {
     const prueba = r ? r + ' ' + p : p;
     if (ctx.measureText(prueba).width > max && r) { out.push(r); r = p; } else r = prueba;
   }
@@ -45,10 +47,10 @@ function caja(ctx, img, x, y, w, h, titulo) {
     ctx.drawImage(img, x + (w - iw) / 2, y + 32 + (h - 40 - ih) / 2, iw, ih);
   } else {
     letra(ctx, 18); ctx.fillStyle = GRIS; ctx.textAlign = 'center';
-    ctx.fillText('Abre la vista 3D para incluirla', x + w / 2, y + h / 2); ctx.textAlign = 'left';
+    ctx.fillText(_t('Abre la vista 3D para incluirla'), x + w / 2, y + h / 2); ctx.textAlign = 'left';
   }
   ctx.strokeStyle = LINEA; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-  letra(ctx, 17, 600); ctx.fillStyle = GRIS; ctx.fillText(titulo.toUpperCase(), x + 12, y + 22);
+  letra(ctx, 17, 600); ctx.fillStyle = GRIS; ctx.fillText(_t(titulo).toUpperCase(), x + 12, y + 22);
 }
 
 /**
@@ -62,7 +64,7 @@ function dibujar(ctx, datos, imagenes = {}) {
   // Cabecera
   ctx.fillStyle = ACENTO; ctx.fillRect(M, M - 8, 56, 6);
   letra(ctx, 40, 700); ctx.fillStyle = TINTA; ctx.fillText(cortar(ctx, datos.titulo || 'Esquema de iluminación', W - 260), M, M + 38);
-  letra(ctx, 18); ctx.fillStyle = GRIS; ctx.textAlign = 'right'; ctx.fillText('ficha del set', M + W, M + 30); ctx.textAlign = 'left';
+  letra(ctx, 18); ctx.fillStyle = GRIS; ctx.textAlign = 'right'; ctx.fillText(_t('ficha del set'), M + W, M + 30); ctx.textAlign = 'left';
   letra(ctx, 20); ctx.fillStyle = GRIS; ctx.fillText(cortar(ctx, datos.sub || '', W), M, M + 72);
   if (datos.lectura) { letra(ctx, 22, 600); ctx.fillStyle = TINTA; ctx.fillText(cortar(ctx, datos.lectura, W), M, M + 104); }
   let y = M + 128;
@@ -81,13 +83,13 @@ function dibujar(ctx, datos, imagenes = {}) {
   // Luces: tabla
   const col = [['#', 34], ['Luz', 300], ['Modificador', 230], ['Potencia', 110], ['Altura · incl.', 150], ['Distancia', 106], ['Lectura', 182]];
   const fin = ALTO - M - 40;
-  letra(ctx, 24, 700); ctx.fillStyle = TINTA; ctx.fillText('Luces', M, y); y += 14;
+  letra(ctx, 24, 700); ctx.fillStyle = TINTA; ctx.fillText(_t('Luces'), M, y); y += 14;
   ctx.fillStyle = FONDO_T; ctx.fillRect(M, y, W, 32);
   letra(ctx, 16, 600); ctx.fillStyle = GRIS;
-  let x = M + 8; for (const [t, w] of col) { ctx.fillText(t.toUpperCase(), x, y + 22); x += w; }
+  let x = M + 8; for (const [t, w] of col) { ctx.fillText(_t(t).toUpperCase(), x, y + 22); x += w; }
   y += 32;
   const luces = datos.luces || [];
-  if (!luces.length) { letra(ctx, 18); ctx.fillStyle = GRIS; ctx.fillText('El esquema no tiene luces.', M + 8, y + 28); y += 40; }
+  if (!luces.length) { letra(ctx, 18); ctx.fillStyle = GRIS; ctx.fillText(_t('El esquema no tiene luces.'), M + 8, y + 28); y += 40; }
   luces.forEach((l, i) => {
     if (y + 38 > fin - 260) { omitidas++; return; }
     letra(ctx, 18); ctx.fillStyle = TINTA;
@@ -103,12 +105,12 @@ function dibujar(ctx, datos, imagenes = {}) {
     ctx.strokeStyle = LINEA; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(M, y + 40); ctx.lineTo(M + W, y + 40); ctx.stroke();
     y += 40;
   });
-  if (omitidas) { letra(ctx, 16); ctx.fillStyle = GRIS; ctx.fillText(`y ${omitidas} luz${omitidas === 1 ? '' : 'es'} más (no cupieron en la hoja)`, M + 8, y + 22); y += 30; }
+  if (omitidas) { letra(ctx, 16); ctx.fillStyle = GRIS; ctx.fillText(_t(`y ${omitidas} luz${omitidas === 1 ? '' : 'es'} más (no cupieron en la hoja)`), M + 8, y + 22); y += 30; }
   y += 30;
   // Cámaras, equipo y tomas, en dos columnas
   const izq = M, der = M + W / 2 + 10, anchoCol = W / 2 - 10;
   let yi = y, yd = y;
-  const titulo = (t, xx, yy) => { letra(ctx, 22, 700); ctx.fillStyle = TINTA; ctx.fillText(t, xx, yy); return yy + 30; };
+  const titulo = (t, xx, yy) => { letra(ctx, 22, 700); ctx.fillStyle = TINTA; ctx.fillText(_t(t), xx, yy); return yy + 30; };
   const linea = (t, xx, yy, w, max) => {
     letra(ctx, 17); ctx.fillStyle = TINTA;
     for (const r of renglones(ctx, t, w)) { if (yy > max) { omitidas++; return yy; } ctx.fillText(r, xx, yy); yy += 24; }
@@ -122,10 +124,10 @@ function dibujar(ctx, datos, imagenes = {}) {
     let fuera = 0;
     for (const [g, filas] of datos.equipo) {
       if (yd > fin - 40) { fuera++; continue; }
-      letra(ctx, 15, 700); ctx.fillStyle = GRIS; ctx.fillText(String(g).toUpperCase(), der, yd); yd += 22;
-      yd = linea(filas.map(([t, n]) => `${n} × ${t}`).join(' · '), der, yd, anchoCol, fin - 30) + 4;
+      letra(ctx, 15, 700); ctx.fillStyle = GRIS; ctx.fillText(_t(String(g)).toUpperCase(), der, yd); yd += 22;
+      yd = linea(filas.map(([t, n]) => `${n} × ${_t(t)}`).join(' · '), der, yd, anchoCol, fin - 30) + 4;
     }
-    if (fuera) { omitidas += fuera; letra(ctx, 15); ctx.fillStyle = GRIS; ctx.fillText(`y ${fuera} grupo${fuera === 1 ? '' : 's'} más: ver «Lista de equipo»`, der, Math.min(yd, fin)); }
+    if (fuera) { omitidas += fuera; letra(ctx, 15); ctx.fillStyle = GRIS; ctx.fillText(_t(`y ${fuera} grupo${fuera === 1 ? '' : 's'} más: ver «Lista de equipo»`), der, Math.min(yd, fin)); }
   }
   // Pie
   letra(ctx, 15); ctx.fillStyle = GRIS;

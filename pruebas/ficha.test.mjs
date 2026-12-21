@@ -90,6 +90,6 @@ test('editor: Archivo tiene la ficha en PDF y PNG, y la app guarda PDF', () => {
   const html = leer('index.html'), ed = leer('js/editor.js'), nat = leer('js/nativo.js');
   for (const id of ['b-ficha-pdf', 'b-ficha-png', 'lista-ficha']) assert.match(html, new RegExp(`id="${id}"`));
   assert.ok(html.indexOf('js/ficha.js') < html.indexOf('js/editor.js') && html.indexOf('js/nucleo/pdf.js') < html.indexOf('js/editor.js'));
-  assert.match(nat, /pdf: \[\{ name: 'Documento PDF', extensions: \['pdf'\] \}\]/);
+  assert.match(nat, /pdf: \[\{ name: _t\('Documento PDF'\), extensions: \['pdf'\] \}\]/);
   assert.match(ed, /blob\.type === 'application\/pdf'/);
 });

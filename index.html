@@ -9,6 +9,9 @@
 <link rel="icon" href="docs/icono.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/app.css">
+<!-- Idioma de la interfaz: español (origen) e inglés. Va antes que todo. Ver js/idioma.js -->
+<script src="js/idioma.js"></script>
+<script src="js/idiomas/en.js"></script>
 <!-- Tus objetos, lentes y geles. Se carga ANTES del editor. Ver docs/objetos-custom.md -->
 <script src="js/equipo.js"></script>
 <!-- Catálogo por categoría (ver js/equipo.js). Para sumar equipo, agrega filas o un archivo nuevo aquí. -->
@@ -133,6 +136,8 @@
           <button type="button" id="b-guia"><span data-icono="info"></span>Ver guía otra vez</button>
           <button type="button" id="b-atajos"><span data-icono="info"></span>Atajos de teclado<kbd>?</kbd></button>
           <button type="button" id="b-diag"><span data-icono="info"></span>Probar este equipo…</button>
+          <hr>
+          <label class="menu-casilla menu-idioma"><span data-icono="info"></span>Idioma <select id="f-idioma" class="sel-idioma" aria-label="Idioma de la interfaz"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></label>
           <p class="menu-pie"><a href="https://github.com/jplabdev/lighting-diagram">lighting-diagram</a> · GPL-3.0 · <a href="https://byjpfloress.com">by.jpfloress</a></p>
         </div>
       </details>
@@ -443,6 +448,7 @@
         <label class="casilla" title="Al abrir, pregunta a GitHub si hay versión nueva (es lo único que usa internet)"><input type="checkbox" id="act-auto"> Revisar al abrir</label>
       </div>
       <label class="casilla"><input type="checkbox" id="inicio-mostrar" checked> Mostrar esta pantalla al abrir</label>
+      <label class="casilla inicio-idioma">Idioma <select id="inicio-idioma" class="sel-idioma" aria-label="Idioma de la interfaz"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></label>
       <span class="sub" id="inicio-version"></span>
     </div>
   </aside>

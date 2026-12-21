@@ -21,7 +21,8 @@ if (api.activo) {
   // En un Linux sin carpeta Documentos configurada (xdg-user-dirs), documentDir falla: se usa la carpeta personal (capabilities/linux.json).
   const documentos = async () => { try { return await T.path.documentDir(); } catch (_) { return T.path.homeDir(); } };
   const carpeta = async (...partes) => T.path.join(await documentos(), 'lighting-diagram', ...partes);
-  const FILTROS = { png: [{ name: 'Imagen PNG', extensions: ['png'] }], json: [{ name: 'Esquema de luz', extensions: ['ldiagram', 'json'] }], txt: [{ name: 'Texto', extensions: ['txt'] }], pdf: [{ name: 'Documento PDF', extensions: ['pdf'] }] };
+  const _t = (raiz.LightingDiagramIdioma || { t: x => x }).t;
+  const FILTROS = { png: [{ name: _t('Imagen PNG'), extensions: ['png'] }], json: [{ name: _t('Esquema de luz'), extensions: ['ldiagram', 'json'] }], txt: [{ name: _t('Texto'), extensions: ['txt'] }], pdf: [{ name: _t('Documento PDF'), extensions: ['pdf'] }] };
 
   api.guardarComo = async function (contenido, nombre, tipo) {
     let defaultPath = nombre;
@@ -46,7 +47,7 @@ if (api.activo) {
     if (!W) throw new Error('sin ventanas nativas');
     const ya = await W.getByLabel('salida');
     if (ya) { await ya.setFocus(); return ya; }
-    return new W('salida', { url: 'salida.html', title: 'lighting-diagram · Salida', width: 1280, height: 760 });
+    return new W('salida', { url: 'salida.html', title: _t('lighting-diagram · Salida'), width: 1280, height: 760 });
   };
 
   // Esquema abierto con doble clic (.ldiagram): al arrancar y, si la app ya estaba abierta, cuando llega otro.
@@ -73,7 +74,7 @@ if (api.activo) {
   let preguntando = false;
   api.preguntar = async function (texto, si) {
     if (preguntando) return false; preguntando = true;
-    try { return (await T.dialog.confirm(texto, { title: 'lighting-diagram', kind: 'warning', okLabel: si || 'Continuar', cancelLabel: 'Cancelar' })) === true; }
+    try { return (await T.dialog.confirm(texto, { title: 'lighting-diagram', kind: 'warning', okLabel: _t(si || 'Continuar'), cancelLabel: _t('Cancelar') })) === true; }
     catch (_) { return null; } finally { preguntando = false; }
   };
 
